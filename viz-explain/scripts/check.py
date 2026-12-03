@@ -194,7 +194,7 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             r.err(nw, f'kind "{n["kind"]}" is not one of {sorted(NODE_KINDS)}')
         if n.get("sub") and len(str(n["sub"])) > 30:
             r.err(nw, f'sub "{n["sub"]}" is over 30 characters')
-        for k in ("busy", "backpressured"):
+        for k in ("busy", "backpressured", "fill", "limit"):
             if n.get(k) is not None and not (isinstance(n[k], (int, float)) and 0 <= n[k] <= 100):
                 r.err(nw, f"{k} is a percentage from 0 to 100")
         c, rw = n.get("col", 0), n.get("row", 0)
@@ -333,7 +333,7 @@ def check_scene(r, sec_where, sc, spec, file_lines):
                     r.err(sw, f'pointer "{pname}" must be a cell index (a whole number) or null')
                 elif idx is not None and byid[nid].get("cells") and not isinstance(byid[nid]["cells"][0], list) and not (0 <= idx < len(byid[nid]["cells"])):
                     r.err(sw, f'pointer "{pname}" points at cell {idx}, outside the table')
-            for k in ("busy", "backpressured"):
+            for k in ("busy", "backpressured", "fill"):
                 if v.get(k) is not None and not (isinstance(v[k], (int, float)) and 0 <= v[k] <= 100):
                     r.err(sw, f"{k} for {nid} is a percentage from 0 to 100")
             if v.get("status") not in (None, "", "failed", "done"):

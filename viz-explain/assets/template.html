@@ -170,6 +170,8 @@ nav.contents a:hover { border-color: var(--accent); }
 .n .meter-bg { fill: rgba(0,0,0,.35); } .n .meter-busy { fill: var(--heat-busy-bar); } .n .meter-bp { fill: url(#VE_HATCH); }
 .bplevel rect { fill: var(--heat-busy); } .bplevel.low rect { fill: #faad14; } .bplevel text { font: 700 10px var(--sans); fill: #fff; letter-spacing: .04em; } .bplevel.low text { fill: #1a1a1a; }
 .n.heat.bpd rect.box { stroke: var(--bp-border); stroke-width: 2.5; }
+.n .level { fill: var(--record); opacity: .38; transition: width .6s var(--ease); } .n .level.over { fill: var(--fail); opacity: .45; }
+.n .limit { stroke: var(--fail); stroke-width: 2; stroke-dasharray: 3 2; }
 .ring { fill: none; stroke: var(--record); stroke-width: 3; pointer-events: none; }
 .buf rect { fill: var(--bg); stroke: var(--box-line); stroke-width: 1.2; transition: fill .3s var(--ease); }
 .buf rect.full { fill: var(--record); stroke: var(--record); }
@@ -477,8 +479,9 @@ function buildStage(sc, secId) {
     if ((sc.nodes || []).some(n => n.busy != null || n.backpressured != null) || steps.some(s => Object.values(s.set || {}).some(v => v.busy != null || v.backpressured != null))) {
       lg.appendChild(el('span', {}, '<i style="background:var(--heat-idle);border-color:var(--heat-line)"></i>Idle'));
       lg.appendChild(el('span', {}, '<i style="background:var(--heat-busy);border-color:var(--heat-line)"></i>Busy (red as it nears 100%)'));
-      lg.appendChild(el('span', {}, '<i style="background:var(--heat-bp);border-color:var(--hatch)"></i>Backpressured: waiting on the next one'));
+      if ((sc.nodes || []).some(n => n.backpressured > 0) || steps.some(s => Object.values(s.set || {}).some(v => v.backpressured > 0))) lg.appendChild(el('span', {}, '<i style="background:var(--heat-bp);border-color:var(--hatch)"></i>Backpressured: waiting on the next one'));
     }
+    if ((sc.nodes || []).some(n => n.fill != null) || steps.some(s => Object.values(s.set || {}).some(v => v.fill != null))) { lg.appendChild(el('span', {}, '<i style="background:color-mix(in srgb, var(--record) 40%, transparent);border-color:var(--record)"></i>Backlog level')); if ((sc.nodes || []).some(n => n.limit != null)) lg.appendChild(el('span', {}, '<i style="background:transparent;border:0;border-left:2px dashed var(--fail);width:4px"></i>Limit')); }
     if ((sc.edges || []).some(e => e.of) || steps.some(s => Object.values(s.edges || {}).some(v => v.of))) lg.appendChild(el('span', {}, '<i style="background:var(--record);border-color:var(--record);width:10px"></i>Buffer full'));
     const tints = new Set(); steps.forEach(s => Object.values(s.set || {}).forEach(v => Object.values(v.tint || {}).forEach(t => t && tints.add(t)))); (sc.nodes || []).forEach(n => Object.values(n.tint || {}).forEach(t => t && tints.add(t)));
     const TN = { active: ['var(--focus)', 'var(--focus)', 'Read or written now'], window: ['var(--bg)', 'var(--accent)', 'In the range in play'], good: ['var(--k-store)', 'var(--ok)', 'Settled or found'], bad: ['var(--bg)', 'var(--fail)', 'Rejected'], off: ['var(--bg)', 'var(--box-line)', 'Ruled out (faint)'] };
@@ -676,6 +679,12 @@ function drawDiagram(sc, host, ctl = {}) {
       const t = svg('text', { x: P.x + P.w / 2, y: P.y + (anySub ? 24 : 26), 'text-anchor': 'middle' }); t.textContent = n.label || ''; g.appendChild(t);
       const sub = svg('text', { class: 'sub', x: P.x + P.w / 2, y: P.y + 44, 'text-anchor': 'middle' }); sub.textContent = n.sub || ''; g.appendChild(sub);
       g._sub = sub;
+      const usesFill = n.fill != null || (sc.steps || []).some(s => s.set && s.set[n.id] && s.set[n.id].fill != null);
+      if (usesFill) { // a backlog drawn as a level rising inside the box, with the limit it must stay under
+        const lv = svg('rect', { class: 'level', x: P.x + 1, y: P.y + 1, width: 0, height: P.h - 2, rx: 4 }); g.insertBefore(lv, t);
+        let lim = null; if (n.limit != null) { const lx = P.x + 1 + (P.w - 2) * n.limit / 100; lim = svg('line', { class: 'limit', x1: lx, x2: lx, y1: P.y - 4, y2: P.y + P.h + 4 }); g.appendChild(lim); }
+        g._fill = f => { const v = Math.max(0, Math.min(100, f || 0)); lv.setAttribute('width', (P.w - 2) * v / 100); lv.setAttribute('class', 'level' + (n.limit != null && v >= n.limit ? ' over' : '')); };
+      }
       if (hasHeat) {
         const mw = P.w - 16, my = P.y + P.h - 8;
         g.appendChild(svg('rect', { class: 'meter-bg', x: P.x + 8, y: my, width: mw, height: 4, rx: 2 }));
@@ -695,8 +704,8 @@ function drawDiagram(sc, host, ctl = {}) {
     ng.appendChild(g); N[n.id] = { g, n };
   });
   function stateAt(steps, i) { // node sets accumulate step by step
-    const s = {}; nodes.forEach(n => { s[n.id] = { sub: n.sub || '', cells: n.cells, hi: Object.assign({}, n.tint || {}), ptrs: Object.assign({}, n.pointers || {}), status: n.status || '', hidden: !!n.hidden, busy: n.busy, bp: n.backpressured }; });
-    for (let k = 0; k <= i; k++) Object.entries(steps[k].set || {}).forEach(([id, v]) => { if (!s[id]) return; if ('sub' in v) s[id].sub = v.sub; if (v.cells) s[id].cells = v.cells; if ('status' in v) s[id].status = v.status; if ('hidden' in v) s[id].hidden = v.hidden; if (v.tint) s[id].hi = Object.assign({}, s[id].hi, v.tint); if (v.pointers) s[id].ptrs = Object.assign({}, s[id].ptrs, v.pointers); if ('busy' in v) s[id].busy = v.busy; if ('backpressured' in v) s[id].bp = v.backpressured; });
+    const s = {}; nodes.forEach(n => { s[n.id] = { sub: n.sub || '', cells: n.cells, hi: Object.assign({}, n.tint || {}), ptrs: Object.assign({}, n.pointers || {}), status: n.status || '', hidden: !!n.hidden, busy: n.busy, bp: n.backpressured, fill: n.fill }; });
+    for (let k = 0; k <= i; k++) Object.entries(steps[k].set || {}).forEach(([id, v]) => { if (!s[id]) return; if ('sub' in v) s[id].sub = v.sub; if (v.cells) s[id].cells = v.cells; if ('status' in v) s[id].status = v.status; if ('hidden' in v) s[id].hidden = v.hidden; if (v.tint) s[id].hi = Object.assign({}, s[id].hi, v.tint); if (v.pointers) s[id].ptrs = Object.assign({}, s[id].ptrs, v.pointers); if ('fill' in v) s[id].fill = v.fill; if ('busy' in v) s[id].busy = v.busy; if ('backpressured' in v) s[id].bp = v.backpressured; });
     return s;
   }
   function edgeStateAt(steps, i) { // buffers and flow on edges accumulate like node sets
@@ -736,6 +745,7 @@ function drawDiagram(sc, host, ctl = {}) {
       g.classList.toggle('on', focus.has(id)); g.classList.toggle('failed', v.status === 'failed'); g.classList.toggle('done', v.status === 'done');
       g.classList.toggle('dim', !!(s.dim && s.dim.includes(id))); g.classList.toggle('hidden', v.hidden);
       if (g._sub) { if (animate && before && before[id].sub !== v.sub) tweenText(g._sub, before[id].sub, v.sub, 700); else g._sub.textContent = v.sub; }
+      if (g._fill) g._fill(v.fill);
       const heated = v.busy != null || v.bp != null;
       if (g._box) { g.classList.toggle('heat', heated); g._box.style.fill = heated ? heatFill(v.busy, v.bp) : ''; g._meter(v.busy, v.bp); g._level(heated ? v.bp : null); g.classList.toggle('bpd', heated && (v.bp || 0) > 50); g.querySelectorAll('[class^=meter]').forEach(m => { m.style.display = heated ? '' : 'none'; }); }
       if (animate && before && (before[id].status !== v.status || Math.abs((before[id].busy || 0) - (v.busy || 0)) >= 30 || Math.abs((before[id].bp || 0) - (v.bp || 0)) >= 30)) pulse(pos[id]);

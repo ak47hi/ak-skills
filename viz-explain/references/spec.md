@@ -182,6 +182,7 @@ under load). Each of these is set on a node or edge as its starting value, and c
 | --- | --- | --- |
 | `busy` | node, or a step's `set` | 0 to 100: the share of each second the box spends working. The box goes from blue (idle) to red (100), as the Flink web UI colours busy operators, with a meter along its bottom |
 | `backpressured` | node, or a step's `set` | 0 to 100: the share of each second it spends waiting for the next box. Wins over `busy` and turns the box dark, with a hatched meter |
+| `fill`, `limit` | node (`limit` on the node only), `fill` also in a step's `set` | `fill` 0 to 100: a backlog drawn as a level rising inside the box (a queue's depth, a disk or memory in use). `limit` draws a dashed line where an alarm or cap sits; the level turns red at or past it. Say the real numbers in `sub` (`"18,000 msgs"`) |
 | `of`, `buffer` | edge, or a step's `edges` | `of` slots (at most 8) beside the receiving end, `buffer` of them full. Stand-ins for the real count: say the real number in the text |
 | `flow` | edge, or a step's `edges` | 0 to 1: a steady stream of dots along the edge, faster for a higher rate; 0 stops it. The stage gets a Pause motion button, and reduced motion shows still dots |
 | `chart` | scene | `{ "title", "unit", "max", "series": [ { "name", "tone", "values": [one per step] } ] }`, 1 to 3 series. Drawn beside the step text, growing one point per step, so a value creeping up is seen creeping up. Tones: `busy`, `backpressured`, `record`, `accent`, `ok`, `fail`, `state` |

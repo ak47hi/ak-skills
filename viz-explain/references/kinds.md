@@ -135,7 +135,23 @@ Gather first: the timeline (alerts, deploys, logs, graphs), the system's diagram
 Never put customer data, tokens or internal hostnames on the page; replace them with values of the same
 shape and mark them illustrative.
 
-For a system that slows down or backs up, use the live-system fields (`busy`, `backpressured`, buffers,
+For a system that slows down or backs up, map what happens to the live-system fields:
+
+| What happens | Field |
+| --- | --- |
+| A part works flat out | `busy` near 100 on its box (red) |
+| A part waits on the next one | `backpressured` on its box (dark, LOW/HIGH badge) |
+| A backlog grows (queue depth, lag, memory) | `fill` on the queue or store box, with `limit` at the alarm or cap, and the real number in `sub` |
+| Room between two parts runs out | `of` and `buffer` slots on the edge |
+| A part is refused or cut off | `status: "failed"` and a `failed` move |
+| How it creeps up over time | a `chart` with one value per step |
+
+Times in the leads ("09:20.") count as words, and in a made-up incident they are made up too: say so in
+`example` ("all times and numbers are made up"). For the official docs of a product, look for its own
+`/docs` site (rabbitmq.com/docs, kafka.apache.org/documentation, kubernetes.io/docs) and link the page that
+states the number, not an overview.
+
+Use the live-system fields (`busy`, `backpressured`, buffers,
 `flow`, a `chart`): see `references/spec.md` and `examples/incident/`, a Flink operator turning red and
 backpressure spreading to the operator before it.
 
