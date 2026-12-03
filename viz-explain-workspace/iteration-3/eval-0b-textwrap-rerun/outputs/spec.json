@@ -1,0 +1,547 @@
+{
+  "kind": "code-walkthrough",
+  "title": "How `textwrap.wrap()` picks where each line breaks",
+  "summary": "Follow one 43-character sentence through `wrap()` and see the exact check that ends each line.",
+  "example": "`textwrap.wrap(\"The quick brown fox jumps over the lazy dog\", width=12)`, traced by running the code on Python 3.14.6",
+  "base": "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14",
+  "notes": "Code is the installed textwrap.py (Python 3.14.6). Links pin the CPython tag v3.14.6, verified with git ls-remote. The git repo that contains the installed folder is Homebrew/brew, so its HEAD sha was not used. Trace: scripts/trace_py.py with and without --watch textwrap.py:287-319. Width variants 11 and 15 were run directly with textwrap.wrap.",
+  "trace": {
+    "input": {
+      "text": "The quick brown fox jumps over the lazy dog",
+      "width": 12
+    },
+    "inputNote": "The sentence from the question, passed with `width=12`.",
+    "output": [
+      "The quick",
+      "brown fox",
+      "jumps over",
+      "the lazy dog"
+    ],
+    "outputNote": "From a real run of `textwrap.wrap()` on Python 3.14.6 with `scripts/trace_py.py`, not written by hand."
+  },
+  "sources": [
+    "https://docs.python.org/3/"
+  ],
+  "glossary": {
+    "chunk": "A piece that `wrap()` treats as one unit: a word, or a run of spaces. The sentence has 17 of them, so each space between two words is its own chunk.",
+    "greedy": "A rule that adds each chunk while it still fits and never goes back to change an earlier line. Here `brown` ends line 1 at `The quick`, even though another split might suit the whole text better."
+  },
+  "sections": [
+    {
+      "id": "one-sentence-four-lines",
+      "title": "The sentence through `wrap()`, one line at a time",
+      "blocks": [
+        {
+          "label": "What the code does",
+          "lead": "`wrap()` splits text into {{chunk|chunks}}, then fills each line from the left while the next one fits.",
+          "points": [
+            "`wrap()` only builds a `TextWrapper` and calls its method (line 383). The real work happens in `_wrap_chunks()`.",
+            "The rule is {{greedy}}: each line takes chunks in order while they fit, and it never moves a word to a later line to balance the lengths."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "Lines are not padded or balanced, so a short line is the normal result, not a fault.",
+          "points": [
+            "`The quick` is 9 characters, shorter than 12, because `brown` would have made it 15. The width is a limit, not a target.",
+            "Changing `width` moves every later break. At `width=15` the first line becomes `The quick brown`, and the other lines change with it."
+          ],
+          "takeaway": "The first line is filled before the second starts, so one change early moves every later break.",
+          "source": {
+            "title": "textwrap.wrap() in the Python docs",
+            "url": "https://docs.python.org/3/library/textwrap.html"
+          }
+        }
+      ],
+      "scene": {
+        "title": "One sentence, four lines",
+        "nodes": [
+          {
+            "id": "caller",
+            "label": "Your code",
+            "sub": "your program",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "wrap",
+            "label": "wrap()",
+            "sub": "line 373",
+            "kind": "service",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "tw",
+            "label": "TextWrapper.wrap()",
+            "sub": "line 347",
+            "kind": "service",
+            "col": 2,
+            "row": 1
+          },
+          {
+            "id": "split",
+            "label": "_split_chunks()",
+            "sub": "line 341",
+            "kind": "service",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "greedy",
+            "label": "_wrap_chunks()",
+            "sub": "line 238",
+            "kind": "service",
+            "col": 2,
+            "row": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "caller",
+            "to": "wrap"
+          },
+          {
+            "from": "wrap",
+            "to": "tw"
+          },
+          {
+            "from": "tw",
+            "to": "split"
+          },
+          {
+            "from": "tw",
+            "to": "greedy"
+          }
+        ],
+        "code": {
+          "files": [
+            {
+              "id": "wrap",
+              "from": "textwrap.py",
+              "lines": "373-384",
+              "path": "wrap() in textwrap.py",
+              "lang": "python",
+              "url": "https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py"
+            },
+            {
+              "id": "method",
+              "from": "textwrap.py",
+              "lines": "347-359",
+              "path": "TextWrapper.wrap()",
+              "lang": "python",
+              "url": "https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py"
+            },
+            {
+              "id": "split",
+              "from": "textwrap.py",
+              "lines": "341-343",
+              "path": "_split_chunks()",
+              "lang": "python",
+              "url": "https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py"
+            },
+            {
+              "id": "greedy",
+              "from": "textwrap.py",
+              "lines": "264-339",
+              "path": "_wrap_chunks()",
+              "lang": "python",
+              "url": "https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py"
+            }
+          ]
+        },
+        "steps": [
+          {
+            "lead": "Your code calls `wrap()` with the sentence and `width=12`.",
+            "points": [
+              "The sentence is 43 characters. `width` is a limit: no line may be longer than 12 characters."
+            ],
+            "takeaway": "`width` is the most a line may hold, not the length each line is padded to.",
+            "focus": [
+              "caller",
+              "wrap"
+            ],
+            "move": [
+              {
+                "from": "caller",
+                "to": "wrap",
+                "label": "text + width"
+              }
+            ],
+            "code": {
+              "file": "wrap",
+              "lines": "373"
+            },
+            "wire": {
+              "from": "caller",
+              "to": "wrap",
+              "moving": "one string of 43 characters, and `width`",
+              "form": "a Python `str` and an `int` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "text": "The quick brown fox jumps over the lazy dog",
+                "width": 12
+              }
+            }
+          },
+          {
+            "lead": "`wrap()` makes a `TextWrapper` with `width=12`, then calls its `wrap()` method.",
+            "points": [
+              "The other settings keep their defaults, including `break_long_words=True`, so a word longer than 12 would be cut."
+            ],
+            "focus": [
+              "wrap",
+              "tw"
+            ],
+            "move": [
+              {
+                "from": "wrap",
+                "to": "tw",
+                "label": "43-char text"
+              }
+            ],
+            "code": {
+              "file": "wrap",
+              "lines": "383-384"
+            },
+            "wire": {
+              "from": "wrap",
+              "to": "tw",
+              "moving": "the same 43-character text",
+              "form": "a Python `str` passed to a method of a new object",
+              "carriedBy": "a method call on the new `TextWrapper`",
+              "payload": {
+                "width": 12,
+                "break_long_words": true,
+                "text": "The quick brown fox jumps over the lazy dog"
+              }
+            }
+          },
+          {
+            "lead": "`TextWrapper.wrap()` asks `_split_chunks()` to cut the text into chunks.",
+            "points": [
+              "A chunk is one word or one run of spaces, so this sentence becomes 17 of them before any line is built."
+            ],
+            "focus": [
+              "tw",
+              "split"
+            ],
+            "move": [
+              {
+                "from": "tw",
+                "to": "split",
+                "label": "43-char text"
+              }
+            ],
+            "code": {
+              "file": "method",
+              "lines": "356"
+            },
+            "wire": {
+              "from": "tw",
+              "to": "split",
+              "moving": "the 43-character text",
+              "form": "a Python `str`",
+              "carriedBy": "a method call in the same thread",
+              "payload": "The quick brown fox jumps over the lazy dog",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "`_split_chunks()` returns 17 chunks: 9 words and 8 spaces.",
+            "points": [
+              "The spaces are chunks too, so the wrapper can drop a space at a line break without touching a word."
+            ],
+            "takeaway": "Breaks happen only between chunks, never inside a word unless that word is too long.",
+            "focus": [
+              "split",
+              "tw"
+            ],
+            "move": [
+              {
+                "from": "split",
+                "to": "tw",
+                "label": "17 chunks",
+                "reply": true
+              }
+            ],
+            "code": {
+              "file": "split",
+              "lines": "343"
+            },
+            "wire": {
+              "from": "split",
+              "to": "tw",
+              "moving": "17 chunks",
+              "form": "a Python `list` of `str`",
+              "carriedBy": "the `return` on line 343",
+              "payload": {
+                "chunks": [
+                  "The",
+                  " ",
+                  "quick",
+                  " ",
+                  "brown",
+                  " ",
+                  "11 more"
+                ],
+                "count": 17
+              }
+            }
+          },
+          {
+            "lead": "`_wrap_chunks()` reverses the list, so the first chunk sits at the end.",
+            "points": [
+              "Lines 262 and 263 give the reason: items are popped from the end of a list cheaply.",
+              "The loop always takes the last item, which is `The` here."
+            ],
+            "takeaway": "The loop reads chunks from the end, so `The` is handled first.",
+            "focus": [
+              "tw",
+              "greedy"
+            ],
+            "move": [
+              {
+                "from": "tw",
+                "to": "greedy",
+                "label": "17, reversed"
+              }
+            ],
+            "code": {
+              "file": "greedy",
+              "lines": "264"
+            },
+            "wire": {
+              "from": "tw",
+              "to": "greedy",
+              "moving": "17 chunks, in reverse order",
+              "form": "a Python `list`, last word first",
+              "carriedBy": "a method call (`return self._wrap_chunks(chunks)`, line 359)",
+              "payload": {
+                "chunks": [
+                  "dog",
+                  " ",
+                  "lazy",
+                  " ",
+                  "the",
+                  " ",
+                  "11 more",
+                  "The"
+                ],
+                "count": 17
+              }
+            }
+          },
+          {
+            "lead": "Line 1 takes `The`, a space, `quick` and a space, then stops before `brown`.",
+            "points": [
+              "Those four chunks make 10 characters. Adding `brown` gives 15, more than `width=12`, so the test on line 291 fails.",
+              "The trailing space is dropped, and `The quick`, 9 characters, is saved as line 1 on line 319."
+            ],
+            "takeaway": "A line ends at the last chunk that fits, not at the width.",
+            "focus": [
+              "greedy"
+            ],
+            "code": {
+              "file": "greedy",
+              "lines": "287-319"
+            },
+            "wire": {
+              "moving": "nothing crosses a box: the loop is still building line 1",
+              "form": "the list `cur_line`, growing one chunk at a time",
+              "carriedBy": "the `while` loop on lines 287 to 297, in the same call",
+              "payload": {
+                "lines": [],
+                "cur_line": [
+                  "The",
+                  " ",
+                  "quick",
+                  " "
+                ],
+                "cur_len": 10,
+                "next chunk": "brown",
+                "cur_len + len(next)": 15,
+                "width": 12
+              }
+            }
+          },
+          {
+            "lead": "Line 2 takes `brown`, `fox` and a space, then stops before `jumps`.",
+            "points": [
+              "Starting from zero again, `brown`, a space, `fox` and a space make 10 characters. `jumps` would make 15.",
+              "The trailing space is dropped, and `brown fox`, 9 characters, is saved as line 2."
+            ],
+            "takeaway": "Every line starts from zero: the length of the line before does not carry over.",
+            "focus": [
+              "greedy"
+            ],
+            "code": {
+              "file": "greedy",
+              "lines": "287-319"
+            },
+            "wire": {
+              "moving": "nothing crosses a box: the loop is building line 2",
+              "form": "the list `cur_line`, now refilled from empty",
+              "carriedBy": "the same `while` loop, on its next pass",
+              "payload": {
+                "lines": [
+                  "The quick"
+                ],
+                "cur_line": [
+                  "brown",
+                  " ",
+                  "fox",
+                  " "
+                ],
+                "cur_len": 10,
+                "next chunk": "jumps",
+                "cur_len + len(next)": 15,
+                "width": 12
+              }
+            }
+          },
+          {
+            "lead": "Line 3 takes `jumps`, `over` and a space, then stops before `the`.",
+            "points": [
+              "Those make 11 characters. `the` would make 14, over the width, so the loop stops.",
+              "The trailing space is dropped, and `jumps over`, 10 characters, is saved as line 3."
+            ],
+            "takeaway": "Dropping the trailing space makes line 3 10 characters, not 11.",
+            "focus": [
+              "greedy"
+            ],
+            "code": {
+              "file": "greedy",
+              "lines": "287-319"
+            },
+            "wire": {
+              "moving": "nothing crosses a box: the loop is building line 3",
+              "form": "the list `cur_line`, now refilled from empty",
+              "carriedBy": "the same `while` loop, on its next pass",
+              "payload": {
+                "lines": [
+                  "The quick",
+                  "brown fox"
+                ],
+                "cur_line": [
+                  "jumps",
+                  " ",
+                  "over",
+                  " "
+                ],
+                "cur_len": 11,
+                "next chunk": "the",
+                "cur_len + len(next)": 14,
+                "width": 12
+              }
+            }
+          },
+          {
+            "lead": "Line 4 takes `the`, `lazy` and `dog`, which make exactly 12 characters.",
+            "points": [
+              "No chunks are left, so the loop ends. `the lazy dog` fits, because 12 is allowed: the test is `<=`.",
+              "`the lazy dog` is saved as line 4."
+            ],
+            "takeaway": "A line may reach the width exactly, because the test is `<=`, not `<`.",
+            "focus": [
+              "greedy"
+            ],
+            "code": {
+              "file": "greedy",
+              "lines": "287-297"
+            },
+            "wire": {
+              "moving": "nothing crosses a box: the last line is complete",
+              "form": "the list `cur_line`, with no chunks left",
+              "carriedBy": "the `while` loop ends, then line 310 saves the line",
+              "payload": {
+                "lines": [
+                  "The quick",
+                  "brown fox",
+                  "jumps over"
+                ],
+                "cur_line": [
+                  "the",
+                  " ",
+                  "lazy",
+                  " ",
+                  "dog"
+                ],
+                "cur_len": 12,
+                "chunks left": 0,
+                "width": 12
+              }
+            }
+          },
+          {
+            "lead": "`_wrap_chunks()` returns the four lines, and each caller passes them back unchanged.",
+            "points": [
+              "Line 339 returns to `TextWrapper.wrap()`, line 359 returns to `wrap()`, and line 384 returns to your code.",
+              "The result holds four lines, and every one is at most 12 characters."
+            ],
+            "takeaway": "Your code gets four strings with no padding and no spaces at the line ends.",
+            "focus": [
+              "wrap",
+              "caller"
+            ],
+            "move": [
+              {
+                "from": "greedy",
+                "to": "tw",
+                "label": "4 lines",
+                "reply": true
+              },
+              {
+                "from": "tw",
+                "to": "wrap",
+                "label": "4 lines",
+                "reply": true
+              },
+              {
+                "from": "wrap",
+                "to": "caller",
+                "label": "4 lines",
+                "reply": true
+              }
+            ],
+            "code": {
+              "file": "wrap",
+              "lines": "384"
+            },
+            "wire": {
+              "from": "wrap",
+              "to": "caller",
+              "moving": "4 strings, 40 characters in all",
+              "form": "a Python `list` of 4 `str`",
+              "carriedBy": "the `return` on line 384",
+              "payload": [
+                "The quick",
+                "brown fox",
+                "jumps over",
+                "the lazy dog"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Set `width=11` instead of 12. Which line changes first, and what is the new output?",
+      "a": "Line 4 changes first. `the lazy dog` is 12 characters, one more than 11, so the output becomes `['The quick', 'brown fox', 'jumps over', 'the lazy', 'dog']`."
+    },
+    {
+      "q": "Predict whether `width=15` changes line 1, then check your answer.",
+      "a": "Yes. `The quick brown` is exactly 15 characters, so it fits and the output is `['The quick brown', 'fox jumps over', 'the lazy dog']`."
+    }
+  ],
+  "references": [
+    {
+      "title": "textwrap.wrap() in the Python docs",
+      "url": "https://docs.python.org/3/library/textwrap.html",
+      "note": "States that each line is at most `width` characters long."
+    }
+  ]
+}

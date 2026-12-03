@@ -1,0 +1,850 @@
+{
+ "call": "textwrap.wrap(TEXT, width=12)",
+ "input": "The quick brown fox jumps over the lazy dog",
+ "output": [
+  "The quick",
+  "brown fox",
+  "jumps over",
+  "the lazy dog"
+ ],
+ "textwrap_file": "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+ "events": [
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "The",
+   "chunks_left": 17,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "The",
+   "chunks_left": 17,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 16,
+   "cur_line": [
+    "The"
+   ],
+   "cur_len": 3,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 16,
+   "cur_line": [
+    "The"
+   ],
+   "cur_len": 3,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "quick",
+   "chunks_left": 15,
+   "cur_line": [
+    "The",
+    " "
+   ],
+   "cur_len": 4,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "quick",
+   "chunks_left": 15,
+   "cur_line": [
+    "The",
+    " "
+   ],
+   "cur_len": 4,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 14,
+   "cur_line": [
+    "The",
+    " ",
+    "quick"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 14,
+   "cur_line": [
+    "The",
+    " ",
+    "quick"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [
+    "The",
+    " ",
+    "quick",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 301,
+   "what": "long-word-check",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [
+    "The",
+    " ",
+    "quick",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 306,
+   "what": "drop-trailing-space",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [
+    "The",
+    " ",
+    "quick",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 310,
+   "what": "cur_line-nonempty",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [
+    "The",
+    " ",
+    "quick"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 319,
+   "what": "line-appended",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [
+    "The",
+    " ",
+    "quick"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": []
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "brown",
+   "chunks_left": 13,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 12,
+   "cur_line": [
+    "brown"
+   ],
+   "cur_len": 5,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 12,
+   "cur_line": [
+    "brown"
+   ],
+   "cur_len": 5,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "fox",
+   "chunks_left": 11,
+   "cur_line": [
+    "brown",
+    " "
+   ],
+   "cur_len": 6,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "fox",
+   "chunks_left": 11,
+   "cur_line": [
+    "brown",
+    " "
+   ],
+   "cur_len": 6,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 10,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 10,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 301,
+   "what": "long-word-check",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 306,
+   "what": "drop-trailing-space",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox",
+    " "
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 310,
+   "what": "cur_line-nonempty",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 319,
+   "what": "line-appended",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [
+    "brown",
+    " ",
+    "fox"
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "jumps",
+   "chunks_left": 9,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 8,
+   "cur_line": [
+    "jumps"
+   ],
+   "cur_len": 5,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 8,
+   "cur_line": [
+    "jumps"
+   ],
+   "cur_len": 5,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "over",
+   "chunks_left": 7,
+   "cur_line": [
+    "jumps",
+    " "
+   ],
+   "cur_len": 6,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "over",
+   "chunks_left": 7,
+   "cur_line": [
+    "jumps",
+    " "
+   ],
+   "cur_len": 6,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 6,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over"
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 6,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over"
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over",
+    " "
+   ],
+   "cur_len": 11,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 301,
+   "what": "long-word-check",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over",
+    " "
+   ],
+   "cur_len": 11,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 306,
+   "what": "drop-trailing-space",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over",
+    " "
+   ],
+   "cur_len": 11,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 310,
+   "what": "cur_line-nonempty",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over"
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 319,
+   "what": "line-appended",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [
+    "jumps",
+    " ",
+    "over"
+   ],
+   "cur_len": 10,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "the",
+   "chunks_left": 5,
+   "cur_line": [],
+   "cur_len": 0,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 4,
+   "cur_line": [
+    "the"
+   ],
+   "cur_len": 3,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 4,
+   "cur_line": [
+    "the"
+   ],
+   "cur_len": 3,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "lazy",
+   "chunks_left": 3,
+   "cur_line": [
+    "the",
+    " "
+   ],
+   "cur_len": 4,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "lazy",
+   "chunks_left": 3,
+   "cur_line": [
+    "the",
+    " "
+   ],
+   "cur_len": 4,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": " ",
+   "chunks_left": 2,
+   "cur_line": [
+    "the",
+    " ",
+    "lazy"
+   ],
+   "cur_len": 8,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": " ",
+   "chunks_left": 2,
+   "cur_line": [
+    "the",
+    " ",
+    "lazy"
+   ],
+   "cur_len": 8,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 291,
+   "what": "fit-test",
+   "next_chunk": "dog",
+   "chunks_left": 1,
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " "
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 292,
+   "what": "chunk-added",
+   "next_chunk": "dog",
+   "chunks_left": 1,
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " "
+   ],
+   "cur_len": 9,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 301,
+   "what": "long-word-check",
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " ",
+    "dog"
+   ],
+   "cur_len": 12,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 306,
+   "what": "drop-trailing-space",
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " ",
+    "dog"
+   ],
+   "cur_len": 12,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 310,
+   "what": "cur_line-nonempty",
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " ",
+    "dog"
+   ],
+   "cur_len": 12,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 319,
+   "what": "line-appended",
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " ",
+    "dog"
+   ],
+   "cur_len": 12,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over"
+   ]
+  },
+  {
+   "line": 339,
+   "what": "return-lines",
+   "cur_line": [
+    "the",
+    " ",
+    "lazy",
+    " ",
+    "dog"
+   ],
+   "cur_len": 12,
+   "width": 12,
+   "lines_so_far": [
+    "The quick",
+    "brown fox",
+    "jumps over",
+    "the lazy dog"
+   ]
+  }
+ ]
+}

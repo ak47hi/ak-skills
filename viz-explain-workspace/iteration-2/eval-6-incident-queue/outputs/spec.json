@@ -1,0 +1,227 @@
+{
+  "kind": "incident",
+  "title": "A slow worker fills a RabbitMQ queue until it blocks publishers",
+  "summary": "Watch a template change slow one worker, its queue grow until the broker blocks the API, and learn what the rollback changes.",
+  "example": "a welcome-email worker reading an emails queue in RabbitMQ; every number is made up for this example, not taken from a real system",
+  "sources": ["https://www.rabbitmq.com/docs/"],
+  "glossary": {
+    "queue depth": "The number of messages in the queue that the worker has not acknowledged yet. Here it grows by 30 a second, because 40 emails arrive and the worker sends only 10.",
+    "busy": "The share of each second the worker spends rendering and sending emails. At 100 ms an email and 10 emails a second, it is 100% busy.",
+    "memory alarm": "A broker state raised when memory use passes the high watermark. While it is on, the broker blocks the connections that publish, so the API waits.",
+    "high watermark": "The memory level that starts a memory alarm. By default it is 60% of the RAM available to the node."
+  },
+  "sections": [
+    {
+      "id": "what-users-saw",
+      "title": "Emails slowed, then the order API stopped accepting publishes",
+      "blocks": [
+        {
+          "label": "What users saw",
+          "lead": "Welcome emails took 30 minutes to arrive, then at 09:25 the order API stopped accepting publishes.",
+          "points": [
+            "The API puts one message per email on an `emails` queue in RabbitMQ, and the email worker takes the messages off in order.",
+            "At 09:25 the broker raised a {{memory alarm}} and blocked the API's publishing connection, so its publish calls waited."
+          ]
+        },
+        {
+          "label": "What the cause is",
+          "lead": "The queue grew because the worker became five times slower: 40 emails arrive a second and only 10 leave.",
+          "points": [
+            "A template change made each email take 100 ms to render instead of 20 ms, so the worker's capacity fell from 50 emails a second to 10."
+          ],
+          "takeaway": "A growing queue shows where the work is stuck; the slow step is the one to fix."
+        }
+      ]
+    },
+    {
+      "id": "how-the-backlog-grew",
+      "title": "Queue backlog, memory alarm and rollback, in order",
+      "blocks": [
+        {
+          "label": "Follow the chart",
+          "lead": "Each step is one moment in time, with the clock time at the start of its lead.",
+          "points": [
+            "The chart plots the worker's {{busy}} share and the broker's memory as a share of RAM, so both climb in the same steps.",
+            "The queue's box shows the {{queue depth}}: messages published but not yet acknowledged by the worker."
+          ]
+        },
+        {
+          "label": "Why memory climbs",
+          "lead": "Queued messages sit in broker memory, so a growing {{queue depth}} pushes memory up too.",
+          "points": [
+            "Memory reached 60% of RAM at 09:25, the default {{high watermark}}, so the broker raised a {{memory alarm}} and blocked publishers."
+          ],
+          "takeaway": "Memory is the symptom here; the 30 a second of growth is what kept it climbing."
+        }
+      ],
+      "scene": {
+        "title": "Backlog grows until the broker blocks publishers",
+        "nodes": [
+          { "id": "api", "label": "Order API", "sub": "1 pod, 40/s", "kind": "service", "col": 0, "row": 0 },
+          { "id": "queue", "label": "emails queue", "sub": "depth 0", "kind": "queue", "col": 1, "row": 0 },
+          { "id": "worker", "label": "Email worker", "sub": "1 pod, busy 80%", "kind": "service", "col": 2, "row": 0, "busy": 80 },
+          { "id": "provider", "label": "Mail provider", "sub": "sends mail", "kind": "external", "col": 2, "row": 1 }
+        ],
+        "edges": [
+          { "from": "api", "to": "queue", "label": "publish", "flow": 0.8 },
+          { "from": "queue", "to": "worker", "label": "deliver", "flow": 0.8 },
+          { "from": "worker", "to": "provider", "label": "send", "flow": 0.8 }
+        ],
+        "chart": {
+          "title": "Share of each second, or of RAM",
+          "unit": "%",
+          "max": 100,
+          "series": [
+            { "name": "Worker busy", "tone": "busy", "values": [80, 100, 100, 100, 100, 100, 80] },
+            { "name": "Broker memory", "tone": "accent", "values": [30, 30, 50, 60, 60, 40, 30] }
+          ]
+        },
+        "steps": [
+          {
+            "lead": "09:00. The Order API publishes 40 emails a second and the worker keeps up.",
+            "points": ["Each email renders in 20 ms, so 40 emails a second keep the worker 80% {{busy}}."],
+            "focus": ["api"],
+            "move": [{ "from": "api", "to": "queue", "label": "e-7001" }],
+            "wire": {
+              "from": "api", "to": "queue",
+              "moving": "1 email message, 40 a second",
+              "form": "one JSON message per email, in the queue",
+              "carriedBy": "AMQP 0-9-1 over TCP, a publish call",
+              "payload": { "emailId": "e-7001", "template": "welcome_v1", "to": "user-example", "renderMs": 20 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:10. The template change makes the worker send only 10 emails a second.",
+            "points": ["Renders now take 100 ms, not 20 ms, so the worker is 100% {{busy}} and 30 messages a second wait in the queue."],
+            "focus": ["worker"],
+            "set": { "worker": { "busy": 100, "sub": "1 pod, busy 100%" }, "queue": { "sub": "depth 0, +30/s" } },
+            "move": [{ "from": "queue", "to": "worker", "label": "e-7410" }],
+            "wire": {
+              "from": "queue", "to": "worker",
+              "moving": "1 email message, 10 a second now",
+              "form": "one JSON message per email",
+              "carriedBy": "AMQP 0-9-1 over TCP, delivery to the consumer",
+              "payload": { "emailId": "e-7410", "template": "welcome_v2", "renderMs": 100 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:20. The backlog is 18,000 messages: 30 minutes of work at 10 a second.",
+            "points": ["{{queue depth}} grows 30 a second, so after 10 minutes it holds 18,000 messages. Broker memory is at 50% of RAM."],
+            "focus": ["queue"],
+            "set": { "queue": { "sub": "depth 18,000" } },
+            "wire": {
+              "moving": "nothing new: the queue keeps its messages",
+              "form": "18,000 messages held in broker memory",
+              "carriedBy": "the broker holds each message until a consumer acknowledges it",
+              "payload": { "queue": "emails", "messages": 18000, "memoryOfRam": "50%" },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:25. Memory reaches 60%, so the broker raises a memory alarm and blocks the API.",
+            "points": [
+              "Connections that publish are blocked, so the order API's publish call waits and no new emails arrive.",
+              "Connections that only consume keep running, so the worker keeps draining the queue."
+            ],
+            "focus": ["api", "queue"],
+            "set": { "api": { "sub": "1 pod, blocked", "status": "failed" }, "queue": { "sub": "depth 27,000" } },
+            "edges": { "api>queue": { "flow": 0 } },
+            "wire": {
+              "moving": "nothing: the publish waits until the alarm clears",
+              "form": "a publish call waiting on a blocked connection",
+              "carriedBy": "the AMQP connection, with reads from the API suspended by the broker",
+              "payload": { "memoryAlarm": true, "memoryOfRam": "60%", "publishes": "held" },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:30. Engineers roll back the template, so the worker sends 50 emails a second.",
+            "points": ["The API is still blocked, so nothing new arrives and the queue drains at 50 a second: 9 minutes to empty."],
+            "focus": ["worker"],
+            "set": { "worker": { "busy": 100, "sub": "1 pod, busy 100%" } },
+            "move": [{ "from": "queue", "to": "worker", "label": "e-7412" }],
+            "wire": {
+              "from": "queue", "to": "worker",
+              "moving": "1 email message, 50 a second",
+              "form": "one JSON message per email",
+              "carriedBy": "AMQP 0-9-1 over TCP, delivery to the consumer",
+              "payload": { "emailId": "e-7412", "template": "welcome_v1", "renderMs": 20 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:35. Memory is back under 60%, so the alarm clears and the API publishes again.",
+            "points": ["Acknowledged messages free memory. The queue still holds 12,000, and at 40 in and 50 out it now shrinks by 10 a second."],
+            "focus": ["api", "queue"],
+            "set": { "api": { "sub": "1 pod, 40/s", "status": "" }, "queue": { "sub": "depth 12,000" } },
+            "edges": { "api>queue": { "flow": 0.8 } },
+            "move": [{ "from": "api", "to": "queue", "label": "e-7588" }],
+            "wire": {
+              "from": "api", "to": "queue",
+              "moving": "1 email message, 40 a second again",
+              "form": "one JSON message per email",
+              "carriedBy": "AMQP 0-9-1 over TCP, a publish call",
+              "payload": { "emailId": "e-7588", "template": "welcome_v1", "to": "user-example" },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "09:55. The queue is empty; the worker is 80% busy, as at 09:00.",
+            "points": ["At 20 ms an email the worker keeps up with 40 arriving a second, so the backlog is gone and memory is back to 30% of RAM."],
+            "takeaway": "The growing queue was the symptom; the slow template was the cause.",
+            "focus": ["queue", "worker"],
+            "set": { "queue": { "sub": "depth 0" }, "worker": { "busy": 80, "sub": "1 pod, busy 80%" } },
+            "wire": {
+              "moving": "nothing new: the queue is empty",
+              "form": "an empty queue, memory at its usual level",
+              "carriedBy": "the worker acknowledges each message as it sends it",
+              "payload": { "queue": "emails", "messages": 0, "memoryOfRam": "30%" },
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "fix-and-prevent",
+      "title": "Fixing the template and capping the queue",
+      "blocks": [
+        {
+          "label": "What fixed it",
+          "lead": "Rolling back the template made the worker fast again, and the API resumed once memory fell under 60%.",
+          "points": [
+            "The fix needed no restart: the worker already running drained the backlog while {{busy}} at 100%, and the API resumed when the {{memory alarm}} cleared.",
+            "Before a release, load test the template: 40 emails a second at 100 ms each needs 4 busy workers, and a test shows that at once."
+          ],
+          "takeaway": "The rollback stopped the growth; the load test stops the next slow template from reaching production."
+        },
+        {
+          "label": "Stop the next one",
+          "lead": "Cap the queue so the broker refuses new messages, and alert on backlog before the memory alarm fires.",
+          "points": [
+            "Set `x-max-length` with `overflow` set to `reject-publish`, so a full queue refuses the newest publish instead of blocking every publisher.",
+            "Alert on {{queue depth}} growth: 30 a second is 1,800 a minute, long before memory reaches the 60% alarm."
+          ],
+          "takeaway": "Alert on the growth of the queue, not only on the broker's memory alarm."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "The worker is 100% busy and the queue grows 30 a second. Would a second Order API pod change the growth?",
+      "a": "No. More publishers add more messages, and the worker still sends only 10 a second, so the fix is more workers or a faster template."
+    },
+    {
+      "q": "The rollback runs at 50 emails a second while the API is blocked. How long to drain 27,000 messages?",
+      "a": "9 minutes: 27,000 divided by 50 is 540 seconds."
+    }
+  ],
+  "references": [
+    { "title": "RabbitMQ: Memory threshold and high watermark", "url": "https://www.rabbitmq.com/docs/memory" },
+    { "title": "RabbitMQ: Resource alarms and blocked connections", "url": "https://www.rabbitmq.com/docs/alarms" },
+    { "title": "RabbitMQ: Maximum length of a queue", "url": "https://www.rabbitmq.com/docs/maxlength" }
+  ]
+}

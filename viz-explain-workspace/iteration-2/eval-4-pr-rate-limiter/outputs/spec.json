@@ -1,0 +1,814 @@
+{
+  "kind": "pr-change",
+  "title": "Rate limiter fix: a window-edge burst can no longer pass twice",
+  "summary": "A user can make six calls in 0.8 seconds past a limit of 3 per 10 seconds on the old code, and the new code refuses the last three because its window moves with each call.",
+  "example": "User ana makes six calls at 9.5, 9.6, 9.7, 10.1, 10.2 and 10.3 seconds, with a limit of 3 calls in any 10 seconds (RateLimiter(limit=3, window=10.0)).",
+  "glossary": {
+    "fixed window": "The old rule: each block runs from a multiple of 10 seconds, and only hits since its start are counted. Ana's hits at 9.5 to 9.7 belong to the block ending at 10.0.",
+    "sliding window": "A window that moves with each call and covers the 10 seconds before it. For a call at 10.1, ana's hits at 9.5 to 9.7 are still inside it."
+  },
+  "sections": [
+    {
+      "id": "before",
+      "title": "Before: six calls from ana on the old code",
+      "blocks": [
+        {
+          "label": "How it counts",
+          "lead": "It is a {{fixed window}}: it keeps only the hits since the start of the current 10 second block.",
+          "points": [
+            "`start = now - (now % self.window)` puts the start at the last multiple of 10, so at 10.1 it is 10.0.",
+            "The filter `t >= start` then drops every hit before 10.0, including the three from 9.5 to 9.7."
+          ]
+        },
+        {
+          "label": "Why a burst passes",
+          "lead": "Three calls just before the 10 second mark and three just after are all allowed.",
+          "points": [
+            "Six calls in 0.8 seconds get True each time, while the limit is 3 calls in any 10 seconds.",
+            "The limit only holds inside one block, so a burst that straddles the 10.0 mark passes twice the limit."
+          ],
+          "takeaway": "The old code forgets the first three calls at 10.0, although they are less than 10 seconds old."
+        }
+      ],
+      "scene": {
+        "title": "Old code: six calls, six allowed",
+        "nodes": [
+          {
+            "id": "client",
+            "label": "caller",
+            "sub": "requests for ana",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "limiter",
+            "label": "RateLimiter.allow()",
+            "sub": "one process",
+            "kind": "service",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "hits",
+            "label": "hits[\"ana\"]",
+            "sub": "times of allowed calls",
+            "kind": "state",
+            "col": 1,
+            "row": 1,
+            "cells": [
+              "10.1",
+              "10.2",
+              "10.3"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "client",
+            "to": "limiter",
+            "label": "allow(\"ana\")",
+            "both": true
+          },
+          {
+            "from": "limiter",
+            "to": "hits",
+            "label": "filter, append"
+          }
+        ],
+        "code": {
+          "from": "/private/tmp/claude-501/-Users-ak-ninja-Projects/a9e83f9c-cdfa-4888-9499-fb9039f9aae1/scratchpad/rate-limiter/limiter.py",
+          "rev": "1e5451fd2b247fdc7624bf96ac7be418a2b46668",
+          "lines": "12-20"
+        },
+        "steps": [
+          {
+            "lead": "Call 1, at 9.5 s: no hits yet, so it is allowed and 9.5 is stored.",
+            "points": [
+              "`start` is 0.0, because 9.5 minus `now % 10` (9.5) is zero.",
+              "0 of 3 hits are used, which is below the limit, so `allow()` returns True."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.5 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5"
+                ]
+              }
+            },
+            "code": {
+              "lines": "13-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.5 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.5
+              }
+            }
+          },
+          {
+            "lead": "Call 2, at 9.6 s: 9.5 is still in the block, so 9.6 is allowed.",
+            "points": [
+              "`start` is 0.0 again, because 9.6 minus 9.6 is zero.",
+              "1 of 3 hits is used, so the call is allowed and the list grows to two."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.6 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.6 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.6,
+                "start": 0.0,
+                "times": [
+                  9.5
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 3, at 9.7 s: two hits are in the block, so this one is allowed.",
+            "points": [
+              "`start` is still 0.0, so all two stored hits are kept.",
+              "After the call the list holds three hits, which is the limit."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.7 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.7 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.7,
+                "start": 0.0,
+                "times": [
+                  9.5,
+                  9.6
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 4, at 10.1 s: the block moves to 10.0, and 9.5 to 9.7 are dropped.",
+            "points": [
+              "`start` is 10.0, so the filter `t >= start` keeps none of the three stored hits.",
+              "The list is empty, the call is allowed, and 10.1 is the only hit stored."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.1 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "10.1"
+                ]
+              }
+            },
+            "code": {
+              "lines": "14-16"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.1 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.1,
+                "start": 10.0,
+                "times": []
+              }
+            }
+          },
+          {
+            "lead": "Call 5, at 10.2 s: the block still starts at 10.0, so 10.1 counts.",
+            "points": [
+              "`start` is 10.0 again, and 10.1 is kept by `t >= start`.",
+              "1 of 3 hits is used, so the call is allowed and the list grows to two."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.2 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "10.1",
+                  "10.2"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.2 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.2,
+                "start": 10.0,
+                "times": [
+                  10.1
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 6, at 10.3 s: two hits are in the block, so this one is allowed.",
+            "points": [
+              "`start` is 10.0, so the list still holds 10.1 and 10.2.",
+              "The list now holds three hits, all from the last 0.2 seconds."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.3 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "10.1",
+                  "10.2",
+                  "10.3"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.3 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.3,
+                "start": 10.0,
+                "times": [
+                  10.1,
+                  10.2
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Nothing moves: all six calls returned True, and ana's list holds 10.1 to 10.3.",
+            "points": [
+              "Calls 4 to 6 came 0.8 seconds after calls 1 to 3, so they went past the limit of 3 in 10 seconds.",
+              "The first three hits were dropped at the block edge, while they were still less than 10 seconds old."
+            ],
+            "focus": [
+              "hits"
+            ],
+            "dim": [
+              "client",
+              "limiter"
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "10.1",
+                  "10.2",
+                  "10.3"
+                ]
+              }
+            },
+            "wire": {
+              "moving": "nothing moves: the last call has already returned True",
+              "form": "a list in the hits dictionary",
+              "carriedBy": "no call: the answer was returned in step 6",
+              "payload": {
+                "hits": {
+                  "ana": [
+                    10.1,
+                    10.2,
+                    10.3
+                  ]
+                }
+              }
+            },
+            "code": {
+              "lines": "20-20"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "after",
+      "title": "After: the same six calls on the new code",
+      "blocks": [
+        {
+          "label": "What one line changes",
+          "lead": "The window is now a {{sliding window}}: it starts 10 seconds before each call.",
+          "points": [
+            "`start = now - self.window` replaces `start = now - (now % self.window)`, so the start moves with every call instead of jumping to a multiple of 10.",
+            "The filter changes from `t >= start` to `t > start`, so a hit exactly 10 seconds old is dropped."
+          ]
+        },
+        {
+          "label": "Why the burst fails",
+          "lead": "The same six calls now see the three hits from 9.5 to 9.7 at each call from 10.1 to 10.3.",
+          "points": [
+            "Refused calls return False and are not stored, so they do not extend the window."
+          ],
+          "takeaway": "The hits from 9.5 to 9.7 hold the limit until each is 10 seconds old, so calls from 10.1 to 10.3 are refused."
+        }
+      ],
+      "scene": {
+        "title": "New code: six calls, three allowed",
+        "nodes": [
+          {
+            "id": "client",
+            "label": "caller",
+            "sub": "requests for ana",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "limiter",
+            "label": "RateLimiter.allow()",
+            "sub": "one process",
+            "kind": "service",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "hits",
+            "label": "hits[\"ana\"]",
+            "sub": "times of allowed calls",
+            "kind": "state",
+            "col": 1,
+            "row": 1,
+            "cells": [
+              "9.5",
+              "9.6",
+              "9.7"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "from": "client",
+            "to": "limiter",
+            "label": "allow(\"ana\")",
+            "both": true
+          },
+          {
+            "from": "limiter",
+            "to": "hits",
+            "label": "filter, append"
+          }
+        ],
+        "code": {
+          "from": "/private/tmp/claude-501/-Users-ak-ninja-Projects/a9e83f9c-cdfa-4888-9499-fb9039f9aae1/scratchpad/rate-limiter/limiter.py",
+          "rev": "e661a0ec1e51340aab360e89052eb3bf750398ac",
+          "lines": "12-20"
+        },
+        "steps": [
+          {
+            "lead": "Call 1, at 9.5 s: the window starts at -0.5, so the call is allowed.",
+            "points": [
+              "`start` is `now - self.window`, which is -0.5 here, so nothing stored is older than it.",
+              "0 of 3 hits are used, so `allow()` returns True."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.5 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5"
+                ]
+              }
+            },
+            "code": {
+              "lines": "13-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.5 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.5,
+                "start": -0.5
+              }
+            }
+          },
+          {
+            "lead": "Call 2, at 9.6 s: 9.5 still counts, so 9.6 is allowed.",
+            "points": [
+              "`start` is -0.4, and `t > start` keeps 9.5.",
+              "1 of 3 hits is used, so the call is allowed and the list grows to two."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.6 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.6 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.6,
+                "start": -0.4,
+                "times": [
+                  9.5
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 3, at 9.7 s: both hits count, so this call is allowed.",
+            "points": [
+              "`start` is -0.3, so both stored hits are kept.",
+              "The list now holds three hits, which is the limit."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "9.7 s"
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "code": {
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 9.7 s",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 9.7,
+                "start": -0.3,
+                "times": [
+                  9.5,
+                  9.6
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 4, at 10.1 s: the window starts at 0.1 and holds three hits: refused.",
+            "points": [
+              "`start` is 0.1, and `t > start` keeps all three stored hits, so the list is at the limit.",
+              "The check at line 17 is true, so `allow()` returns False and 10.1 is not stored."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.1 s",
+                "failed": true
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "code": {
+              "lines": "14-18"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.1 s, refused",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.1,
+                "start": 0.1,
+                "times": [
+                  9.5,
+                  9.6,
+                  9.7
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 5, at 10.2 s: the window starts at 0.2 and holds three hits: refused.",
+            "points": [
+              "`start` is 0.2, and all three stored hits are after it.",
+              "The list is still at the limit, so the call returns False and the list is unchanged."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.2 s",
+                "failed": true
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "code": {
+              "lines": "14-18"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.2 s, refused",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.2,
+                "start": 0.2,
+                "times": [
+                  9.5,
+                  9.6,
+                  9.7
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Call 6, at 10.3 s: the window starts at 0.3 and holds three hits: refused.",
+            "points": [
+              "`start` is 0.3. The hit at 9.5 leaves the window only at 19.5 s, 10 seconds after it was made.",
+              "The call returns False and the list stays at three hits."
+            ],
+            "focus": [
+              "limiter",
+              "hits"
+            ],
+            "move": [
+              {
+                "from": "client",
+                "to": "limiter",
+                "label": "10.3 s",
+                "failed": true
+              }
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "code": {
+              "lines": "14-18"
+            },
+            "wire": {
+              "from": "client",
+              "to": "limiter",
+              "moving": "1 call, user ana at 10.3 s, refused",
+              "form": "two Python values passed to allow()",
+              "carriedBy": "a function call in the same process",
+              "payload": {
+                "user": "ana",
+                "now": 10.3,
+                "start": 0.3,
+                "times": [
+                  9.5,
+                  9.6,
+                  9.7
+                ]
+              }
+            }
+          },
+          {
+            "lead": "Nothing moves: three calls returned True, three returned False.",
+            "points": [
+              "Calls 4 to 6 were refused because each one still sees the three hits from 9.5 to 9.7 inside its window.",
+              "The window is measured from each call, so a burst that crosses 10.0 is held to the same limit."
+            ],
+            "focus": [
+              "hits"
+            ],
+            "dim": [
+              "client",
+              "limiter"
+            ],
+            "set": {
+              "hits": {
+                "cells": [
+                  "9.5",
+                  "9.6",
+                  "9.7"
+                ]
+              }
+            },
+            "wire": {
+              "moving": "nothing moves: the last call has already returned False",
+              "form": "a list in the hits dictionary",
+              "carriedBy": "no call: the answer was returned in step 6",
+              "payload": {
+                "hits": {
+                  "ana": [
+                    9.5,
+                    9.6,
+                    9.7
+                  ]
+                }
+              }
+            },
+            "code": {
+              "lines": "18-18"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "On the new code, ana makes a seventh call at 19.6 s. Is it allowed, and which stored hits count?",
+      "a": "It is allowed. The window starts at 9.6, so the hits at 9.5 and 9.6 are dropped and only 9.7 counts, which leaves room for two more calls."
+    },
+    {
+      "q": "What does the old code answer for the same call at 19.6 s?",
+      "a": "It is refused. Its block runs from 10.0 to 20.0 s, and the three calls it allowed at 10.1, 10.2 and 10.3 all sit inside that block."
+    }
+  ],
+  "trace": {
+    "input": {
+      "limit": 3,
+      "window": 10.0,
+      "user": "ana",
+      "calls_at": [
+        9.5,
+        9.6,
+        9.7,
+        10.1,
+        10.2,
+        10.3
+      ]
+    },
+    "output": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "inputNote": "Six calls from one user, with the clock read once per call. Values are from a run of limiter.py at commit e661a0e, with the old version at 1e5451f run on the same input.",
+    "outputNote": "Old code at 1e5451f returned true for all six calls, so the limit was passed twice over in the 0.8 seconds from 9.5 to 10.3."
+  }
+}

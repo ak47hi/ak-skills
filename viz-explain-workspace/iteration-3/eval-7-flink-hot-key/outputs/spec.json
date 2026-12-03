@@ -1,0 +1,488 @@
+{
+  "kind": "incident",
+  "title": "Hot key in Flink: why one window subtask turns red",
+  "summary": "Watch one hot key make one window subtask red, its siblings idle and the source go dark, then learn why adding subtasks does not help.",
+  "example": "a job that counts orders per user in three keyed window subtasks, where one flash-sale user takes 180 of 200 orders a second; all numbers and times are made up and marked illustrative",
+  "sources": [
+    "https://nightlies.apache.org/flink/flink-docs-stable/"
+  ],
+  "glossary": {
+    "busy": "The share of each second an operator spends doing work, from the metric `busyTimeMsPerSecond`. A subtask at 40% spends 400 ms of every second working.",
+    "backpressured": "The share of each second an operator spends waiting for room to send, from `backPressuredTimeMsPerSecond`. A backpressured operator is slow only because the operator after it is.",
+    "subtask": "One parallel copy of an operator. Flink runs the window as three subtasks, and each one owns the keys that hash to it.",
+    "hot key": "One key that gets far more records than the others. Here user-7 gets 180 orders a second, and every one of them goes to the same subtask.",
+    "input buffer": "Memory in front of an operator that holds records sent to it but not yet read. When Window [1]'s input buffers are full, Source cannot send it more orders.",
+    "consumer lag": "How many records sit in the Kafka topic but are not yet read by the job. It grows whenever the job reads slower than orders arrive."
+  },
+  "sections": [
+    {
+      "id": "what-the-ui-shows",
+      "title": "Hot key in Flink: why one window subtask turns red",
+      "blocks": [
+        {
+          "label": "What you see",
+          "lead": "One {{hot key}} takes 90% of the traffic: one window {{subtask}} turns red, the other two sit idle.",
+          "points": [
+            "The web UI colours an operator by its busiest subtask: red when {{busy}}, blue when idle, and a waiting one is marked {{backpressured}}.",
+            "Two idle subtasks next to one red one is the signature of a hot key, not of slow machines."
+          ]
+        },
+        {
+          "label": "Why siblings sit idle",
+          "lead": "Source sends to all three subtasks through shared output buffers, so one full channel stops everything upstream.",
+          "points": [
+            "The idle subtasks are not slow. They wait for Source, which waits for the {{input buffer|input buffers}} of the one hot subtask.",
+            "Every record is sent to the subtask that owns its key. A hot key is one subtask's load, however many subtasks run."
+          ],
+          "takeaway": "Idle siblings point to the key, not to the machines."
+        }
+      ],
+      "scene": {
+        "title": "One hot key, three window subtasks",
+        "nodes": [
+          {
+            "id": "kafka",
+            "label": "Kafka topic",
+            "sub": "lag 0",
+            "kind": "queue",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "source",
+            "label": "Source",
+            "sub": "busy 20%",
+            "kind": "service",
+            "col": 1,
+            "row": 1,
+            "busy": 20,
+            "backpressured": 0
+          },
+          {
+            "id": "win0",
+            "label": "Window [0]",
+            "sub": "busy 40%",
+            "kind": "service",
+            "col": 2,
+            "row": 0,
+            "busy": 40,
+            "backpressured": 0
+          },
+          {
+            "id": "win1",
+            "label": "Window [1]",
+            "sub": "busy 40%",
+            "kind": "service",
+            "col": 2,
+            "row": 1,
+            "busy": 40,
+            "backpressured": 0
+          },
+          {
+            "id": "win2",
+            "label": "Window [2]",
+            "sub": "busy 40%",
+            "kind": "service",
+            "col": 2,
+            "row": 2,
+            "busy": 40,
+            "backpressured": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "kafka",
+            "to": "source",
+            "flow": 0.8
+          },
+          {
+            "from": "source",
+            "to": "win0",
+            "label": "HASH",
+            "of": 4,
+            "buffer": 1,
+            "flow": 0.8
+          },
+          {
+            "from": "source",
+            "to": "win1",
+            "of": 4,
+            "buffer": 1,
+            "flow": 0.8
+          },
+          {
+            "from": "source",
+            "to": "win2",
+            "of": 4,
+            "buffer": 1,
+            "flow": 0.8
+          }
+        ],
+        "chart": {
+          "title": "Share of each second",
+          "unit": "%",
+          "max": 100,
+          "series": [
+            {
+              "name": "Window [1] busy",
+              "tone": "busy",
+              "values": [
+                40,
+                100,
+                100,
+                100,
+                100,
+                40
+              ]
+            },
+            {
+              "name": "Source backpressured",
+              "tone": "backpressured",
+              "values": [
+                0,
+                0,
+                60,
+                60,
+                60,
+                0
+              ]
+            }
+          ]
+        },
+        "steps": [
+          {
+            "lead": "12:00. Orders are spread over three subtasks, so each is 40% {{busy}}.",
+            "points": [
+              "Each order costs 6 ms of window work. 67 orders a second on one subtask is 400 ms of every second.",
+              "Nothing waits, so every operator is blue in the web UI."
+            ],
+            "focus": [
+              "win0"
+            ],
+            "move": [
+              {
+                "from": "source",
+                "to": "win0",
+                "label": "o-5512"
+              }
+            ],
+            "wire": {
+              "from": "source",
+              "to": "win0",
+              "moving": "1 order, about 200 a second in total",
+              "form": "serialized record in a network buffer",
+              "carriedBy": "Flink's network stack, over TCP",
+              "payload": {
+                "orderId": "o-5512",
+                "customerId": "user-3",
+                "amount": 42.5
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:03. A flash sale sends 180 of 200 orders a second to user-7.",
+            "points": [
+              "All records with one key go to one subtask: Window [1] gets 180 orders, 1,080 ms of work a second.",
+              "It reads 166 orders a second, and its {{input buffer|input buffers}} start to fill."
+            ],
+            "focus": [
+              "win1"
+            ],
+            "set": {
+              "win1": {
+                "busy": 100,
+                "sub": "busy 100%"
+              },
+              "win0": {
+                "busy": 6,
+                "sub": "busy 6%"
+              },
+              "win2": {
+                "busy": 6,
+                "sub": "busy 6%"
+              }
+            },
+            "edges": {
+              "source>win1": {
+                "buffer": 3,
+                "flow": 0.4
+              }
+            },
+            "move": [
+              {
+                "from": "source",
+                "to": "win1",
+                "label": "user-7"
+              }
+            ],
+            "wire": {
+              "from": "source",
+              "to": "win1",
+              "moving": "180 orders a second with the key user-7",
+              "form": "serialized records in network buffers",
+              "carriedBy": "Flink's network stack, over TCP",
+              "payload": {
+                "key": "user-7",
+                "ordersPerSecond": 180,
+                "work": "1,080 ms needed, 1,000 available"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:04. Window [1] has no room, so Source waits before it sends the next order.",
+            "points": [
+              "Source's output buffers are shared by all three channels, so it also waits for room for the orders bound for the idle subtasks.",
+              "Source waits 600 ms of each second: 60% {{backpressured}}. Windows [0] and [2] get 10 orders a second each and sit at 2% {{busy}}."
+            ],
+            "focus": [
+              "source",
+              "win1"
+            ],
+            "set": {
+              "source": {
+                "backpressured": 60,
+                "busy": 10,
+                "sub": "bp 60%"
+              },
+              "win0": {
+                "busy": 2,
+                "sub": "busy 2%"
+              },
+              "win2": {
+                "busy": 2,
+                "sub": "busy 2%"
+              },
+              "win1": {
+                "busy": 100,
+                "sub": "busy 100%"
+              }
+            },
+            "edges": {
+              "source>win1": {
+                "buffer": 4,
+                "flow": 0.4
+              },
+              "kafka>source": {
+                "flow": 0.4
+              }
+            },
+            "move": [
+              {
+                "from": "source",
+                "to": "win1",
+                "label": "full",
+                "failed": true
+              }
+            ],
+            "wire": {
+              "from": "source",
+              "to": "win1",
+              "moving": "nothing: every input buffer of Window [1] is full",
+              "form": "4 of 4 buffers holding unread orders",
+              "carriedBy": "Flink's network stack, waiting for a free buffer",
+              "payload": {
+                "subtask": 1,
+                "busyTimeMsPerSecond": 1000,
+                "buffers free": 0
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:05. Source reads only what the hot subtask takes, so Kafka keeps the rest.",
+            "points": [
+              "Orders arrive at 200 a second and Source reads about 185, so {{consumer lag}} grows by 15 a second: 1,800 after two minutes.",
+              "Nothing in Kafka is broken. The topic holds the orders the job has not read yet."
+            ],
+            "focus": [
+              "kafka"
+            ],
+            "set": {
+              "kafka": {
+                "sub": "lag 1,800"
+              }
+            },
+            "edges": {
+              "kafka>source": {
+                "flow": 0.2
+              }
+            },
+            "move": [
+              {
+                "from": "kafka",
+                "to": "source",
+                "label": "185/s"
+              }
+            ],
+            "wire": {
+              "from": "kafka",
+              "to": "source",
+              "moving": "185 orders a second, 15 fewer than arrive",
+              "form": "records in a Kafka fetch response",
+              "carriedBy": "the Kafka consumer inside Source",
+              "payload": {
+                "arriving": "200/s",
+                "read": "185/s",
+                "lag after 2 min": 1800
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:06. The web UI paints Window red from its hottest subtask, not the average.",
+            "points": [
+              "The UI shows each operator's highest busy value across its subtasks: 100% for Window [1], against 2% for the other two.",
+              "Source is rated HIGH on the Back Pressure tab, since it waits more than 50% of the time."
+            ],
+            "focus": [
+              "win1",
+              "source"
+            ],
+            "wire": {
+              "moving": "nothing new; the job stays in this state",
+              "form": "the values the web UI draws, per subtask",
+              "carriedBy": "the job's REST API, polled by the web UI",
+              "payload": {
+                "Window busyTimeMsPerSecond": {
+                  "subtask 0": 20,
+                  "subtask 1": 1000,
+                  "subtask 2": 20
+                },
+                "Source backPressuredTimeMsPerSecond": 600
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:10. The fix: user-7 is salted into three keys spread over all subtasks.",
+            "points": [
+              "Each subtask now gets about 60 user-7 orders a second, 360 ms of work, plus its 67 other orders: 400 ms, 40% {{busy}}, as before the sale.",
+              "A second keyed step adds the three partial counts back into one total per user."
+            ],
+            "focus": [
+              "win0",
+              "win1",
+              "win2"
+            ],
+            "set": {
+              "win0": {
+                "busy": 40,
+                "sub": "busy 40%"
+              },
+              "win1": {
+                "busy": 40,
+                "sub": "busy 40%"
+              },
+              "win2": {
+                "busy": 40,
+                "sub": "busy 40%"
+              },
+              "source": {
+                "backpressured": 0,
+                "busy": 20,
+                "sub": "bp 0%"
+              },
+              "kafka": {
+                "sub": "lag 0"
+              }
+            },
+            "edges": {
+              "source>win1": {
+                "buffer": 1,
+                "flow": 0.8
+              },
+              "kafka>source": {
+                "flow": 0.8
+              }
+            },
+            "move": [
+              {
+                "from": "source",
+                "to": "win1",
+                "label": "user-7#1"
+              }
+            ],
+            "wire": {
+              "from": "source",
+              "to": "win1",
+              "moving": "one order with a salted key, 180 a second in all",
+              "form": "serialized records in network buffers",
+              "carriedBy": "Flink's network stack, over TCP",
+              "payload": {
+                "key": "user-7#1",
+                "salts": 3,
+                "work per subtask": "360 ms of 1,000"
+              },
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "hot-key-fix",
+      "title": "Hot key fix: split the key, not the operator",
+      "blocks": [
+        {
+          "label": "Why more parallelism fails",
+          "lead": "Adding window {{subtask}}s does not help, because all records with one key still go to one of them.",
+          "points": [
+            "`keyBy()` hash partitions the stream: all records with the same {{hot key|hot keys}} go to the same {{subtask}}.",
+            "Going from 3 to 6 subtasks still sends all 180 user-7 orders a second to one of them, which stays at 100% {{busy}}."
+          ],
+          "source": {
+            "title": "Flink: DataStream operators, keyBy",
+            "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/overview/"
+          }
+        },
+        {
+          "label": "What to change",
+          "lead": "Salt the hot key so its records spread over subtasks, and pre-aggregate per salt before the merge.",
+          "points": [
+            "Append a salt from 0 to 7 to user-7. Use more salts than subtasks, because two salts can hash to the same subtask.",
+            "Use an incremental `AggregateFunction` in the window, so each subtask keeps one running value per window rather than buffering every order.",
+            "A second keyed step adds the partial counts back into one total per user."
+          ],
+          "takeaway": "Fix the key distribution in the job, then check the web UI shows balanced busy values across subtasks.",
+          "source": {
+            "title": "Flink: Windows, window functions",
+            "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/windows/"
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "Window [1] is at 100% and Source is backpressured. You raise Window's parallelism from 3 to 6. What happens to user-7?",
+      "a": "Nothing improves: all of user-7's orders still hash to one subtask, which still needs 1,080 ms of work a second."
+    },
+    {
+      "q": "You salt user-7 with three salts over three subtasks, but two salts hash to the same subtask. Which subtask is hot now?",
+      "a": "The one holding both salts: it gets about 120 user-7 orders a second, 720 ms of work from that key alone. Use more salts than subtasks."
+    },
+    {
+      "q": "Every subtask is blue and Kafka lag still grows. What would you check?",
+      "a": "The source's own read rate, such as too few Kafka partitions or a small fetch size, because no operator is waiting for room."
+    }
+  ],
+  "references": [
+    {
+      "title": "Flink: Monitoring back pressure",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/ops/monitoring/back_pressure/",
+      "note": "The web UI colours, the OK, LOW and HIGH thresholds, and the subtask metrics."
+    },
+    {
+      "title": "Flink: DataStream operators, keyBy",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/overview/",
+      "note": "keyBy hash partitions the stream by key."
+    },
+    {
+      "title": "Flink: Windows, window functions",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/windows/",
+      "note": "Incremental aggregation versus buffering every element."
+    }
+  ]
+}

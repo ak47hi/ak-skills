@@ -1,0 +1,56 @@
+{
+  "skill_name": "viz-explain",
+  "evals": [
+    {
+      "id": 0,
+      "name": "code-walkthrough-stdlib-textwrap",
+      "prompt": "Walk me through how Python's textwrap.wrap('The quick brown fox jumps over the lazy dog', width=12) decides where to break lines. Use the real standard library code and one example input, and make it a page I can step through.",
+      "expected_output": "One standalone HTML file built from a spec of kind code-walkthrough. trace.input is the call, trace.output is the real list of lines from running it. Steps follow wrap -> TextWrapper.wrap -> _split_chunks -> _wrap_chunks with the stdlib file's real line numbers. Values come from a real run (trace_py.py or a print), not invented.",
+      "files": [],
+      "assertions": [
+        {"text": "Output is a single .html file that opens from disk with no server"},
+        {"text": "scripts/check.py reports 0 errors for the spec"},
+        {"text": "trace.output equals what textwrap.wrap really returns for that input"},
+        {"text": "Every step names code lines inside the shown excerpt of textwrap.py"},
+        {"text": "No step text asks the reader to predict; 2-4 questions at the end"}
+      ]
+    },
+    {
+      "id": 1,
+      "name": "topic-git-rebase",
+      "prompt": "Make me an animated explainer of what `git rebase main` actually does to my feature branch's commits. I keep thinking it moves the same commits.",
+      "expected_output": "A topic explainer that uses one running example (three named commits), shows new commits with new hashes being created, names the misconception (the commits are copied, not moved), cites git-scm.com docs only.",
+      "files": [],
+      "assertions": [
+        {"text": "check.py reports 0 errors"},
+        {"text": "The misconception that rebase moves the same commits is named and refuted on the example"},
+        {"text": "References are only from git-scm.com"},
+        {"text": "Every step has a wire with a concrete payload (commit hashes, messages, parents)"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "algorithm-binary-search",
+      "prompt": "visualize binary search on [3, 8, 15, 21, 30, 42, 57] looking for 30, with the code beside it",
+      "expected_output": "kind algorithm, a table node for the array with tints for the window and the middle cell, code panel with the search function and the line each step runs, trace input and output.",
+      "files": [],
+      "assertions": [
+        {"text": "check.py reports 0 errors"},
+        {"text": "The array is a table node and each step tints lo..hi as window and mid as active"},
+        {"text": "The output index is 4"}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "system-flow-checkout",
+      "prompt": "Explain visually what happens when a user clicks Pay in a typical web shop: browser, API, payment provider, orders database and an email queue. One request end to end, and what happens if the payment provider times out.",
+      "expected_output": "kind system-flow with two sections (happy path, timeout), boxes with kinds and subs naming what runs them, a failed move on the timeout, illustrative payloads marked as such.",
+      "files": [],
+      "assertions": [
+        {"text": "check.py reports 0 errors"},
+        {"text": "A second scene shows the timeout with a failed move or failed status"},
+        {"text": "Made-up payloads are marked illustrative"}
+      ]
+    }
+  ]
+}

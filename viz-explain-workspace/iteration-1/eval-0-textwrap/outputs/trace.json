@@ -1,0 +1,311 @@
+{
+  "call": "textwrap:wrap",
+  "input": {
+    "args": [
+      "The quick brown fox jumps over the lazy dog"
+    ],
+    "kwargs": {
+      "width": 12
+    }
+  },
+  "output": [
+    "The quick",
+    "brown fox",
+    "jumps over",
+    "the lazy dog"
+  ],
+  "error": null,
+  "truncated": false,
+  "events": [
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "wrap",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 373,
+      "from_line": 123,
+      "args": {
+        "text": "The quick brown fox jumps over the lazy dog",
+        "width": 12
+      }
+    },
+    {
+      "event": "call",
+      "depth": 2,
+      "func": "__init__",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 112,
+      "from_line": 383,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper"
+        },
+        "width": 12,
+        "initial_indent": "",
+        "subsequent_indent": "",
+        "expand_tabs": true,
+        "replace_whitespace": true,
+        "fix_sentence_endings": false,
+        "break_long_words": true,
+        "drop_whitespace": true,
+        "break_on_hyphens": true,
+        "tabsize": 8
+      }
+    },
+    {
+      "event": "return",
+      "depth": 2,
+      "func": "__init__",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 137,
+      "value": null
+    },
+    {
+      "event": "call",
+      "depth": 2,
+      "func": "wrap",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 347,
+      "from_line": 384,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper",
+          "width": 12,
+          "initial_indent": "",
+          "subsequent_indent": "",
+          "expand_tabs": true,
+          "replace_whitespace": true,
+          "fix_sentence_endings": false,
+          "break_long_words": true,
+          "drop_whitespace": true,
+          "break_on_hyphens": true,
+          "tabsize": 8,
+          "max_lines": null,
+          "placeholder": " [...]"
+        },
+        "text": "The quick brown fox jumps over the lazy dog"
+      }
+    },
+    {
+      "event": "call",
+      "depth": 3,
+      "func": "_split_chunks",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 341,
+      "from_line": 356,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper",
+          "width": 12,
+          "initial_indent": "",
+          "subsequent_indent": "",
+          "expand_tabs": true,
+          "replace_whitespace": true,
+          "fix_sentence_endings": false,
+          "break_long_words": true,
+          "drop_whitespace": true,
+          "break_on_hyphens": true,
+          "tabsize": 8,
+          "max_lines": null,
+          "placeholder": " [...]"
+        },
+        "text": "The quick brown fox jumps over the lazy dog"
+      }
+    },
+    {
+      "event": "call",
+      "depth": 4,
+      "func": "_munge_whitespace",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 143,
+      "from_line": 342,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper",
+          "width": 12,
+          "initial_indent": "",
+          "subsequent_indent": "",
+          "expand_tabs": true,
+          "replace_whitespace": true,
+          "fix_sentence_endings": false,
+          "break_long_words": true,
+          "drop_whitespace": true,
+          "break_on_hyphens": true,
+          "tabsize": 8,
+          "max_lines": null,
+          "placeholder": " [...]"
+        },
+        "text": "The quick brown fox jumps over the lazy dog"
+      }
+    },
+    {
+      "event": "return",
+      "depth": 4,
+      "func": "_munge_whitespace",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 154,
+      "value": "The quick brown fox jumps over the lazy dog"
+    },
+    {
+      "event": "call",
+      "depth": 4,
+      "func": "_split",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 157,
+      "from_line": 343,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper",
+          "width": 12,
+          "initial_indent": "",
+          "subsequent_indent": "",
+          "expand_tabs": true,
+          "replace_whitespace": true,
+          "fix_sentence_endings": false,
+          "break_long_words": true,
+          "drop_whitespace": true,
+          "break_on_hyphens": true,
+          "tabsize": 8,
+          "max_lines": null,
+          "placeholder": " [...]"
+        },
+        "text": "The quick brown fox jumps over the lazy dog"
+      }
+    },
+    {
+      "event": "return",
+      "depth": 4,
+      "func": "_split",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 177,
+      "value": [
+        "The",
+        " ",
+        "quick",
+        " ",
+        "brown",
+        " ",
+        "fox",
+        " ",
+        "jumps",
+        " ",
+        "over",
+        " ",
+        "the",
+        " ",
+        "lazy",
+        " ",
+        "dog"
+      ]
+    },
+    {
+      "event": "return",
+      "depth": 3,
+      "func": "_split_chunks",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 343,
+      "value": [
+        "The",
+        " ",
+        "quick",
+        " ",
+        "brown",
+        " ",
+        "fox",
+        " ",
+        "jumps",
+        " ",
+        "over",
+        " ",
+        "the",
+        " ",
+        "lazy",
+        " ",
+        "dog"
+      ]
+    },
+    {
+      "event": "call",
+      "depth": 3,
+      "func": "_wrap_chunks",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 238,
+      "from_line": 359,
+      "args": {
+        "self": {
+          "__type__": "TextWrapper",
+          "width": 12,
+          "initial_indent": "",
+          "subsequent_indent": "",
+          "expand_tabs": true,
+          "replace_whitespace": true,
+          "fix_sentence_endings": false,
+          "break_long_words": true,
+          "drop_whitespace": true,
+          "break_on_hyphens": true,
+          "tabsize": 8,
+          "max_lines": null,
+          "placeholder": " [...]"
+        },
+        "chunks": [
+          "The",
+          " ",
+          "quick",
+          " ",
+          "brown",
+          " ",
+          "fox",
+          " ",
+          "jumps",
+          " ",
+          "over",
+          " ",
+          "the",
+          " ",
+          "lazy",
+          " ",
+          "dog"
+        ]
+      }
+    },
+    {
+      "event": "return",
+      "depth": 3,
+      "func": "_wrap_chunks",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 339,
+      "value": [
+        "The quick",
+        "brown fox",
+        "jumps over",
+        "the lazy dog"
+      ]
+    },
+    {
+      "event": "return",
+      "depth": 2,
+      "func": "wrap",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 359,
+      "value": [
+        "The quick",
+        "brown fox",
+        "jumps over",
+        "the lazy dog"
+      ]
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "wrap",
+      "file": "../../../../../../../../../opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/textwrap.py",
+      "line": 384,
+      "value": [
+        "The quick",
+        "brown fox",
+        "jumps over",
+        "the lazy dog"
+      ]
+    }
+  ]
+}

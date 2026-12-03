@@ -1,0 +1,176 @@
+{
+  "kind": "incident",
+  "title": "One slow lookup backs up a whole Flink job",
+  "summary": "Watch one operator turn red, its input buffers fill, and the operator before it turn dark, and learn which of the two to fix.",
+  "example": "a job that reads 200 orders a second from Kafka and enriches each one with a database lookup; all numbers are made up for the example",
+  "sources": ["https://nightlies.apache.org/flink/flink-docs-stable/"],
+  "glossary": {
+    "busy": "The share of each second an operator spends working on records, from the metric `busyTimeMsPerSecond`. Enrich at 400 ms a second is 40% busy.",
+    "backpressured": "The share of each second an operator spends waiting for room to send, from `backPressuredTimeMsPerSecond`. A backpressured operator is slow because the one after it is.",
+    "input buffer": "Memory in front of an operator that holds records sent to it but not yet read. When all of Enrich's buffers are full, Source cannot send.",
+    "consumer lag": "How many records are in the Kafka topic but not yet read by the job. It grows when the job reads slower than orders arrive."
+  },
+  "sections": [
+    {
+      "id": "what-you-see",
+      "title": "Backpressure: one red operator, dark ones before it",
+      "blocks": [
+        {
+          "label": "What you see",
+          "lead": "In the Flink web UI, Enrich turns red and Source turns dark, while Kafka lag climbs.",
+          "points": [
+            "The UI colours each operator by how its time is spent: blue when idle, red when {{busy}}, dark (black when fully) when {{backpressured}}.",
+            "Both look broken, but only one of them is the cause."
+          ]
+        },
+        {
+          "label": "The usual mistake",
+          "lead": "The dark operator is a victim, not the cause: giving Source more parallelism changes nothing.",
+          "points": [
+            "Source is dark because it waits for room in Enrich's {{input buffer|input buffers}}.",
+            "Follow the dark operators downstream: the first red one after them is the bottleneck."
+          ],
+          "takeaway": "Fix the first red operator after the dark ones."
+        }
+      ],
+      "scene": {
+        "title": "A slow lookup, step by step",
+        "nodes": [
+          { "id": "kafka", "label": "Kafka topic", "sub": "lag 0", "kind": "queue", "col": 0, "row": 0 },
+          { "id": "source", "label": "Source", "sub": "bp 0%", "kind": "service", "col": 1, "row": 0, "busy": 20, "backpressured": 0 },
+          { "id": "enrich", "label": "Enrich", "sub": "busy 40%", "kind": "service", "col": 2, "row": 0, "busy": 40, "backpressured": 0 },
+          { "id": "sink", "label": "Sink", "sub": "busy 10%", "kind": "service", "col": 3, "row": 0, "busy": 10, "backpressured": 0 },
+          { "id": "db", "label": "Customer DB", "sub": "2 ms each", "kind": "external", "col": 2, "row": 1 }
+        ],
+        "edges": [
+          { "from": "kafka", "to": "source", "flow": 0.8 },
+          { "from": "source", "to": "enrich", "label": "HASH", "of": 4, "buffer": 1, "flow": 0.8 },
+          { "from": "enrich", "to": "sink", "flow": 0.8 },
+          { "from": "enrich", "to": "db", "both": true }
+        ],
+        "chart": {
+          "title": "Share of each second",
+          "unit": "%",
+          "max": 100,
+          "series": [
+            { "name": "Enrich busy", "tone": "busy", "values": [40, 100, 100, 100, 100, 40] },
+            { "name": "Source bp", "tone": "backpressured", "values": [0, 0, 60, 60, 60, 0] }
+          ]
+        },
+        "steps": [
+          {
+            "lead": "12:00. 200 orders a second flow through; every operator has time to spare.",
+            "points": ["Enrich spends 2 ms a lookup, so 200 lookups take 400 ms of each second: 40% {{busy}}."],
+            "focus": ["enrich"],
+            "move": [{ "from": "source", "to": "enrich", "label": "o-5512" }],
+            "wire": {
+              "from": "source", "to": "enrich",
+              "moving": "200 orders a second",
+              "form": "serialized records in network buffers",
+              "carriedBy": "Flink's network stack, over TCP",
+              "payload": { "orderId": "o-5512", "customerId": "c-88", "amount": 42.5 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:03. The database slows down: each lookup now takes 10 ms.",
+            "points": [
+              "200 lookups would need 2,000 ms a second. Enrich has 1,000, so it is 100% {{busy}} and handles only 100 orders a second.",
+              "Its {{input buffer|input buffers}} start to fill with the orders it has not read."
+            ],
+            "focus": ["enrich", "db"],
+            "set": { "enrich": { "busy": 100, "sub": "busy 100%" }, "db": { "sub": "10 ms each", "status": "failed" } },
+            "edges": { "source>enrich": { "buffer": 3 }, "enrich>sink": { "flow": 0.4 } },
+            "move": [{ "from": "db", "to": "enrich", "label": "10 ms", "reply": true }],
+            "wire": {
+              "from": "db", "to": "enrich",
+              "moving": "one lookup result, 5 times slower than before",
+              "form": "a row from the database",
+              "carriedBy": "a blocking JDBC call inside `map()`",
+              "payload": { "busyTimeMsPerSecond": 1000, "lookup": "10 ms", "handled": "100 orders/s" },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "All four input buffers are full, so Source has nowhere to send.",
+            "points": [
+              "Source now waits 600 ms of each second for a free buffer: it turns dark, 60% {{backpressured}}.",
+              "It is not slow itself: its own work still takes 10% of each second."
+            ],
+            "focus": ["source"],
+            "set": { "source": { "backpressured": 60, "busy": 10, "sub": "bp 60%" } },
+            "edges": { "source>enrich": { "buffer": 4, "flow": 0.4 }, "kafka>source": { "flow": 0.4 } },
+            "move": [{ "from": "source", "to": "enrich", "label": "full", "failed": true }],
+            "wire": {
+              "from": "source", "to": "enrich",
+              "moving": "nothing: every {{input buffer}} of Enrich is full",
+              "form": "4 of 4 buffers holding unread orders",
+              "carriedBy": "Flink's network stack, waiting for a free buffer",
+              "payload": { "backPressuredTimeMsPerSecond": 600, "busyTimeMsPerSecond": 100, "buffers free": 0 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "Source reads only 100 orders a second, so Kafka keeps the rest.",
+            "points": ["Orders still arrive at 200 a second: {{consumer lag}} grows by 100 every second, to 12,000 after two minutes."],
+            "focus": ["kafka"],
+            "set": { "kafka": { "sub": "lag 12,000" } },
+            "move": [{ "from": "kafka", "to": "source", "label": "100/s" }],
+            "wire": {
+              "from": "kafka", "to": "source",
+              "moving": "100 orders a second, half the arrival rate",
+              "form": "records in a Kafka fetch response",
+              "carriedBy": "the Kafka consumer inside Source",
+              "payload": { "arriving": "200/s", "read": "100/s", "lag after 2 min": 12000 },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "12:05. The back pressure tab confirms it: Source HIGH, Enrich OK.",
+            "points": [
+              "The tab rates waiting time: OK up to 10%, LOW up to 50%, HIGH above. Source waits 60% of the time: HIGH.",
+              "Enrich shows OK because it never waits: it is busy. That is how to tell the cause from its victims."
+            ],
+            "focus": ["source", "enrich"],
+            "wire": {
+              "moving": "nothing new; the job stays in this state",
+              "form": "the REST answer the web UI draws",
+              "carriedBy": "`GET /jobs/<id>/vertices/<id>/backpressure`",
+              "payload": { "vertex": "Source", "backpressure-level": "high", "subtasks": [{ "subtask": 0, "ratio": 0.6, "busyRatio": 0.1 }] },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The fix goes where the red is: Enrich calls the database without waiting.",
+            "points": [
+              "With `AsyncDataStream`, Enrich keeps up to 10 lookups in flight, so 10 ms each still allows 1,000 orders a second.",
+              "Its buffers drain, Source turns blue again, and Kafka lag falls back to 0."
+            ],
+            "takeaway": "Busy red is the cause; dark before it is the symptom.",
+            "focus": ["enrich"],
+            "set": { "enrich": { "busy": 40, "sub": "busy 40%" }, "source": { "backpressured": 0, "busy": 20, "sub": "bp 0%" }, "kafka": { "sub": "lag 0" }, "db": { "status": "" } },
+            "edges": { "source>enrich": { "buffer": 1, "flow": 0.8 }, "kafka>source": { "flow": 0.8 }, "enrich>sink": { "flow": 0.8 } },
+            "move": [{ "from": "source", "to": "enrich", "label": "o-5513" }],
+            "wire": {
+              "from": "source", "to": "enrich",
+              "moving": "200 orders a second again",
+              "form": "serialized records in network buffers",
+              "carriedBy": "Flink's network stack, over TCP",
+              "payload": { "asyncCapacity": 10, "lookup": "10 ms", "max": "1,000 orders/s" },
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "q": "Sink turns red and Enrich turns dark. Which operator do you change?", "a": "Sink: it is the first busy operator after the backpressured ones. Enrich only waits for room in Sink's buffers." },
+    { "q": "You double Source's parallelism during the incident. What happens to Kafka lag?", "a": "Nothing changes: Enrich still handles 100 orders a second, so the extra Source subtasks just wait as well." },
+    { "q": "Every operator is blue, yet lag grows. What would you check?", "a": "Whether Source itself reads too slowly, for example too few Kafka partitions or a small fetch size: nothing downstream is waiting or busy." }
+  ],
+  "references": [
+    { "title": "Flink: Monitoring back pressure", "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/ops/monitoring/back_pressure/" },
+    { "title": "Flink: Async I/O for external data access", "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/asyncio/" }
+  ]
+}
