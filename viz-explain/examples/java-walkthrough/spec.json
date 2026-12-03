@@ -1,0 +1,519 @@
+{
+  "kind": "code-walkthrough",
+  "title": "How total() prices an order: subtotal, discount, then tax",
+  "summary": "Follow one order of eight pens and three pads through `total()` and see each cent that the subtotal, discount and tax steps produce.",
+  "example": "8 pens at 150 cents and 3 pads at 425 cents, run through `OrderTotal.total()` with `java`",
+  "trace": {
+    "input": {
+      "order": [
+        {
+          "sku": "pen",
+          "qty": 8,
+          "unitCents": 150
+        },
+        {
+          "sku": "pad",
+          "qty": 3,
+          "unitCents": 425
+        }
+      ]
+    },
+    "inputNote": "Built in `main()` on line 34: eight pens at 150 cents and three pads at 425 cents.",
+    "output": 2412,
+    "outputNote": "Printed by `main()` on line 35, in cents: $24.12. Values from a real run of the file with probe lines added to a copy, not written by hand."
+  },
+  "sources": [
+    "https://docs.oracle.com/en/java/javase/21/"
+  ],
+  "glossary": {
+    "record": "A Java `record` is a class that only holds data. `new Line(\"pen\", 8, 150)` holds the SKU, the quantity and the unit price in cents, and gives each one back as a method.",
+    "integer division": "Dividing two whole numbers keeps only the whole part: 2475 divided by 10 is 247, and the .5 is dropped.",
+    "basis point": "One hundredth of one percent. The tax rate here is 825 basis points, which is 8.25 percent, so `tax()` multiplies by 825 and divides by 10,000."
+  },
+  "sections": [
+    {
+      "id": "one-order",
+      "title": "One order through total()",
+      "blocks": [
+        {
+          "label": "The three amounts",
+          "lead": "`total()` prices the order in three numbers: the subtotal, the discount and the tax, each from a helper method.",
+          "points": [
+            "The order is a list of {{record|records}}, each with a SKU, a quantity and a unit price in whole cents.",
+            "Line 29 subtracts the discount, and line 30 adds the tax to what is left."
+          ]
+        },
+        {
+          "label": "Why the order matters",
+          "lead": "The tax is charged on the discounted amount, 2228 cents, and not on the 2475-cent subtotal.",
+          "points": [
+            "Line 30 passes `afterDiscount` to `tax()`, so the discount comes off before the tax is worked out.",
+            "Taxing the subtotal instead would give a different total, because the tax base would be bigger."
+          ],
+          "takeaway": "The discount comes off first; the tax is worked out on what is left."
+        },
+        {
+          "label": "Where cents get rounded",
+          "lead": "Both rounding steps are explicit in one line each, and the total always comes out in whole cents.",
+          "points": [
+            "The {{integer division|integer division}} on line 17 drops the .5 from 2475 / 10, so the discount is 247 cents.",
+            "`Math.round` on line 23 turns the tax from 183.81 into 184 cents, because {{basis point|825 basis points}} is a fraction of the amount."
+          ],
+          "takeaway": "Each rounding step is one line you can point to; no fraction of a cent reaches the total."
+        }
+      ],
+      "scene": {
+        "title": "Two lines, three helpers, one total",
+        "nodes": [
+          {
+            "id": "main",
+            "label": "main()",
+            "sub": "line 35",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "total",
+            "label": "total()",
+            "sub": "line 26",
+            "kind": "service",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "subtotal",
+            "label": "subtotal()",
+            "sub": "line 7",
+            "kind": "service",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "discount",
+            "label": "discount()",
+            "sub": "line 15",
+            "kind": "service",
+            "col": 2,
+            "row": 1
+          },
+          {
+            "id": "tax",
+            "label": "tax()",
+            "sub": "line 22",
+            "kind": "service",
+            "col": 2,
+            "row": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "main",
+            "to": "total",
+            "label": "total(order)"
+          },
+          {
+            "from": "total",
+            "to": "subtotal"
+          },
+          {
+            "from": "total",
+            "to": "discount"
+          },
+          {
+            "from": "total",
+            "to": "tax"
+          }
+        ],
+        "code": {
+          "from": "OrderTotal.java",
+          "lines": "1-37"
+        },
+        "steps": [
+          {
+            "lead": "`main()` passes the order to `total()`, which hands the same list to `subtotal()` on line 27.",
+            "points": [
+              "The list holds two lines, 8 pens at 150 cents and 3 pads at 425 cents, and nothing changes it on the way.",
+              "Every amount from here on is a whole number of cents."
+            ],
+            "focus": [
+              "main",
+              "total",
+              "subtotal"
+            ],
+            "move": [
+              {
+                "from": "main",
+                "to": "total",
+                "label": "order: 2 lines"
+              },
+              {
+                "from": "total",
+                "to": "subtotal",
+                "label": "the same list"
+              }
+            ],
+            "code": {
+              "lines": "35"
+            },
+            "wire": {
+              "from": "main",
+              "to": "total",
+              "moving": "one List of 2 Line records",
+              "form": "a `java.util.List` of `Line` records",
+              "carriedBy": "a method call in the same thread",
+              "payload": {
+                "order": [
+                  {
+                    "sku": "pen",
+                    "qty": 8,
+                    "unitCents": 150
+                  },
+                  {
+                    "sku": "pad",
+                    "qty": 3,
+                    "unitCents": 425
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "lead": "The first pass prices the pens: 8 times 150 is 1200, so `sum` becomes 1200.",
+            "points": [
+              "`sum` starts at 0 on line 8, and line 10 adds `qty` times `unitCents` on each pass."
+            ],
+            "focus": [
+              "subtotal"
+            ],
+            "set": {
+              "subtotal": {
+                "sub": "running 1200"
+              }
+            },
+            "code": {
+              "lines": "9-11"
+            },
+            "wire": {
+              "moving": "no record moves; the running sum grows",
+              "form": "a `long` local variable",
+              "carriedBy": "the `for` loop on line 9",
+              "payload": {
+                "sku": "pen",
+                "qty": 8,
+                "unitCents": 150,
+                "lineCents": 1200,
+                "running": 1200
+              }
+            }
+          },
+          {
+            "lead": "The second pass prices the pads: 3 times 425 is 1275, so the sum reaches 2475.",
+            "points": [
+              "The loop has no more lines after this, so it stops and line 12 runs."
+            ],
+            "focus": [
+              "subtotal"
+            ],
+            "set": {
+              "subtotal": {
+                "sub": "running 2475"
+              }
+            },
+            "code": {
+              "lines": "9-11"
+            },
+            "wire": {
+              "moving": "no record moves; the running sum grows",
+              "form": "a `long` local variable",
+              "carriedBy": "the `for` loop on line 9",
+              "payload": {
+                "sku": "pad",
+                "qty": 3,
+                "unitCents": 425,
+                "lineCents": 1275,
+                "running": 2475
+              }
+            }
+          },
+          {
+            "lead": "`subtotal()` returns 2475 cents, the sum of both lines, and `total()` receives it.",
+            "points": [
+              "Nothing is discounted or taxed yet: this is the price before both."
+            ],
+            "focus": [
+              "subtotal",
+              "total"
+            ],
+            "move": [
+              {
+                "from": "subtotal",
+                "to": "total",
+                "label": "2475 cents",
+                "reply": true
+              }
+            ],
+            "set": {
+              "subtotal": {
+                "sub": "returned 2475"
+              }
+            },
+            "code": {
+              "lines": "12"
+            },
+            "wire": {
+              "from": "subtotal",
+              "to": "total",
+              "moving": "one `long`, 2475",
+              "form": "a `long` return value",
+              "carriedBy": "the `return` on line 12",
+              "payload": 2475
+            }
+          },
+          {
+            "lead": "`total()` counts the items on line 28: 8 pens and 3 pads make 11.",
+            "points": [
+              "The count is of items, not of lines: the stream adds each line's `qty`, so 2 lines give 11 items."
+            ],
+            "focus": [
+              "total"
+            ],
+            "set": {
+              "total": {
+                "sub": "items 11"
+              }
+            },
+            "code": {
+              "lines": "28"
+            },
+            "wire": {
+              "moving": "no record moves; the count is held in `items`",
+              "form": "an `int` local variable",
+              "carriedBy": "a stream reduction in the same thread",
+              "payload": {
+                "items": 11
+              }
+            }
+          },
+          {
+            "lead": "`total()` passes the subtotal and the count to `discount()` on line 29.",
+            "points": [
+              "`discount()` decides the rate from the count alone; the subtotal is what it cuts."
+            ],
+            "focus": [
+              "total",
+              "discount"
+            ],
+            "move": [
+              {
+                "from": "total",
+                "to": "discount",
+                "label": "2475, 11 items"
+              }
+            ],
+            "code": {
+              "lines": "29"
+            },
+            "wire": {
+              "from": "total",
+              "to": "discount",
+              "moving": "two numbers, 2475 and 11",
+              "form": "a `long` and an `int` argument",
+              "carriedBy": "a method call in the same thread",
+              "payload": {
+                "subtotalCents": 2475,
+                "items": 11
+              }
+            }
+          },
+          {
+            "lead": "The test on line 16 is true: 11 is at least 10, so the discount applies.",
+            "points": [
+              "Under 10 items, line 19 returns 0 and nothing is taken off."
+            ],
+            "focus": [
+              "discount"
+            ],
+            "code": {
+              "lines": "16-17"
+            },
+            "wire": {
+              "moving": "no record moves; the test is true",
+              "form": "a `boolean` test result",
+              "carriedBy": "the `if` on line 16",
+              "payload": {
+                "items": 11,
+                "items >= 10": true
+              }
+            }
+          },
+          {
+            "lead": "`discount()` returns a tenth of the subtotal: 2475 divided by 10 is 247 cents.",
+            "points": [
+              "The {{integer division|integer division}} drops the .5, so the discount is 247 cents, not 247.5."
+            ],
+            "focus": [
+              "discount",
+              "total"
+            ],
+            "move": [
+              {
+                "from": "discount",
+                "to": "total",
+                "label": "247 cents",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "17"
+            },
+            "wire": {
+              "from": "discount",
+              "to": "total",
+              "moving": "one `long`, 247",
+              "form": "a `long` return value",
+              "carriedBy": "the `return` on line 17",
+              "payload": 247
+            }
+          },
+          {
+            "lead": "Line 29 takes the discount off: 2475 minus 247 leaves 2228 cents, held in `afterDiscount`.",
+            "points": [
+              "This is the amount the tax is worked out on."
+            ],
+            "focus": [
+              "total"
+            ],
+            "set": {
+              "total": {
+                "sub": "2228 after disc"
+              }
+            },
+            "code": {
+              "lines": "29"
+            },
+            "wire": {
+              "moving": "no record moves; a local value is set",
+              "form": "a `long` local variable",
+              "carriedBy": "the assignment on line 29",
+              "payload": {
+                "subtotal": 2475,
+                "discount": 247,
+                "afterDiscount": 2228
+              }
+            }
+          },
+          {
+            "lead": "`total()` asks `tax()` for 2228 cents at 825 basis points, or 8.25 percent.",
+            "points": [
+              "The rate is written into the call as the number 825 on line 30; the method divides it by 10,000."
+            ],
+            "focus": [
+              "total",
+              "tax"
+            ],
+            "move": [
+              {
+                "from": "total",
+                "to": "tax",
+                "label": "2228, 825"
+              }
+            ],
+            "code": {
+              "lines": "30"
+            },
+            "wire": {
+              "from": "total",
+              "to": "tax",
+              "moving": "two numbers, 2228 and 825",
+              "form": "two `long` and `int` arguments",
+              "carriedBy": "a method call in the same thread",
+              "payload": {
+                "cents": 2228,
+                "basisPoints": 825
+              }
+            }
+          },
+          {
+            "lead": "`tax()` multiplies and divides on line 23, and `Math.round` turns 183.81 into 184 cents.",
+            "points": [
+              "The exact tax is 183.81 cents, so rounding to the nearest whole cent gives 184."
+            ],
+            "focus": [
+              "tax",
+              "total"
+            ],
+            "move": [
+              {
+                "from": "tax",
+                "to": "total",
+                "label": "184 cents",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "23"
+            },
+            "wire": {
+              "from": "tax",
+              "to": "total",
+              "moving": "one `long`, 184",
+              "form": "a `long` return value",
+              "carriedBy": "the `return` on line 23",
+              "payload": 184
+            }
+          },
+          {
+            "lead": "Line 30 adds the tax: 2228 plus 184 is 2412 cents, which `main()` prints.",
+            "takeaway": "Every value on this page came from one real run of the file.",
+            "focus": [
+              "total",
+              "main"
+            ],
+            "move": [
+              {
+                "from": "total",
+                "to": "main",
+                "label": "2412 cents",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "30"
+            },
+            "wire": {
+              "from": "total",
+              "to": "main",
+              "moving": "the final total",
+              "form": "a `long` return value",
+              "carriedBy": "the `return` on line 30",
+              "payload": 2412
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "The pad quantity changes from 3 to 2, so the order has 10 items. Does the discount still apply, and which line decides it?",
+      "a": "Yes. Line 16, `items >= 10`, is true at 10, so the discount applies. At 9 items line 16 is false and line 19 returns 0."
+    },
+    {
+      "q": "A shop sets the tax rate in `total()` to 0 basis points. Which numbers in the output change, and which stay the same?",
+      "a": "Only the tax changes, to 0, so the total equals the discounted amount, 2228 cents. The subtotal of 2475 and the discount of 247 stay the same."
+    }
+  ],
+  "references": [
+    {
+      "title": "Math.round(double), Java API",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html#round(double)",
+      "note": "Rounds to the nearest long, which is how line 23 turns 183.81 into 184."
+    },
+    {
+      "title": "Records, Java language guide",
+      "url": "https://docs.oracle.com/en/java/javase/21/language/records.html",
+      "note": "What the `Line` record gives you: a constructor, accessors and equality."
+    }
+  ]
+}

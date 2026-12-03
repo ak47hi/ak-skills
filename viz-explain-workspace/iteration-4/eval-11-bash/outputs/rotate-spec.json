@@ -1,0 +1,456 @@
+{
+  "kind": "code-walkthrough",
+  "title": "Log rotation in Bash: what rotate.sh does to app.log",
+  "summary": "Follow one rotation with KEEP set to 3 and see each file's name and text change, oldest copy first.",
+  "example": "`rotate.sh app.log 3` in a folder with `app.log` (2 lines), `app.log.1` and `app.log.2`, run for real in a throwaway folder",
+  "trace": {
+    "input": {
+      "files": {
+        "app.log": "new line 1\nnew line 2\n",
+        "app.log.1": "old copy one\n",
+        "app.log.2": "old copy two\n"
+      },
+      "args": [
+        "app.log",
+        "3"
+      ]
+    },
+    "inputNote": "Three files made for the run, plus the two arguments. `app.log.3` does not exist yet.",
+    "output": {
+      "app.log": "",
+      "app.log.1": "new line 1\nnew line 2\n",
+      "app.log.2": "old copy one\n",
+      "app.log.3": "old copy two\n",
+      "stdout": "rotated app.log, kept 3\n"
+    },
+    "outputNote": "Values from a real run with `scripts/trace_bash.py` on macOS, Bash 3.2 and BSD `mv`. Nothing in the script was edited."
+  },
+  "sources": [
+    "https://www.gnu.org/software/"
+  ],
+  "glossary": {
+    "truncate": "Empty a file to zero bytes while keeping its name. `: > app.log` does this, so the next write to `app.log` goes into a new empty file.",
+    "rename": "Give a file a new name in the same folder without copying its bytes. `mv` does this here, so `app.log.2` keeps its text when it becomes `app.log.3`."
+  },
+  "sections": [
+    {
+      "id": "one-rotation",
+      "title": "One rotation of app.log with KEEP 3",
+      "blocks": [
+        {
+          "label": "What it does",
+          "lead": "Copies `app.log.1` to `app.log.3` each move up one name, and the oldest is deleted.",
+          "points": [
+            "`rotate()` runs on the two arguments, `app.log` and `3`. `KEEP` is the number of copies kept, not the number of files in the folder.",
+            "The live log is renamed to `app.log.1`, then {{truncate|truncated}} to zero bytes so the program can keep writing to `app.log`."
+          ],
+          "takeaway": "After one run the live log is empty and the old live text sits in `app.log.1`."
+        },
+        {
+          "label": "Why the order matters",
+          "lead": "The loop moves the oldest copy first, so no move lands on a file still waiting to move.",
+          "points": [
+            "`mv app.log.1 app.log.2` before `app.log.2 app.log.3` would {{rename|rename}} `app.log.1` over `app.log.2`, losing its text.",
+            "`rm -f app.log.3` runs before any move. If `app.log.3` exists, its text is deleted there and never reaches a copy."
+          ],
+          "takeaway": "KEEP is the number of copies, so the copy that was in slot KEEP is deleted on every run."
+        }
+      ],
+      "scene": {
+        "title": "The three files, moved oldest first",
+        "nodes": [
+          {
+            "id": "cmd",
+            "label": "Command line",
+            "sub": "app.log 3",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "rot",
+            "label": "rotate()",
+            "sub": "keep = 3, line 5",
+            "kind": "service",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "f0",
+            "label": "app.log",
+            "sub": "2 lines, 22 bytes",
+            "kind": "store",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "f1",
+            "label": "app.log.1",
+            "sub": "old copy one",
+            "kind": "store",
+            "col": 2,
+            "row": 1
+          },
+          {
+            "id": "f2",
+            "label": "app.log.2",
+            "sub": "old copy two",
+            "kind": "store",
+            "col": 2,
+            "row": 2
+          },
+          {
+            "id": "f3",
+            "label": "app.log.3",
+            "sub": "does not exist",
+            "kind": "store",
+            "col": 2,
+            "row": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "cmd",
+            "to": "rot",
+            "label": "app.log 3"
+          },
+          {
+            "from": "f2",
+            "to": "f3",
+            "label": "mv"
+          },
+          {
+            "from": "f1",
+            "to": "f2",
+            "label": "mv"
+          },
+          {
+            "from": "f0",
+            "to": "f1",
+            "label": "mv"
+          }
+        ],
+        "code": {
+          "from": "harness/rotate.sh",
+          "lines": "1-20"
+        },
+        "steps": [
+          {
+            "lead": "The call `rotate app.log 3` sets `log` to `app.log` and `keep` to `3`.",
+            "points": [
+              "Line 20 calls `rotate` with the two arguments. The function reads them into local variables on line 6."
+            ],
+            "focus": [
+              "cmd",
+              "rot"
+            ],
+            "move": [
+              {
+                "from": "cmd",
+                "to": "rot",
+                "label": "app.log 3"
+              }
+            ],
+            "wire": {
+              "from": "cmd",
+              "to": "rot",
+              "moving": "2 arguments",
+              "form": "shell words",
+              "carriedBy": "a function call in the same shell",
+              "payload": {
+                "log": "app.log",
+                "keep": "3"
+              }
+            },
+            "code": {
+              "lines": "20"
+            }
+          },
+          {
+            "lead": "`[ -s app.log ]` is true, so the rotation goes ahead.",
+            "points": [
+              "`-s` means the file exists and is not empty. For an empty log the function prints `nothing to rotate` and returns."
+            ],
+            "focus": [
+              "rot",
+              "f0"
+            ],
+            "wire": {
+              "moving": "the size of app.log: 22 bytes, nothing moves",
+              "form": "a yes or no result",
+              "carriedBy": "the `[` test command in the same shell",
+              "payload": {
+                "test": "-s app.log",
+                "result": "true"
+              }
+            },
+            "code": {
+              "lines": "7"
+            }
+          },
+          {
+            "lead": "`rm -f app.log.3` deletes the oldest copy before any move happens.",
+            "points": [
+              "This folder has no `app.log.3`, so `rm` finds nothing to delete. `-f` keeps it quiet and stops it failing when the file is missing."
+            ],
+            "focus": [
+              "f3"
+            ],
+            "wire": {
+              "moving": "nothing: app.log.3 is absent",
+              "form": "nothing",
+              "carriedBy": "the rm command",
+              "payload": {
+                "removed": "nothing"
+              }
+            },
+            "code": {
+              "lines": "8"
+            }
+          },
+          {
+            "lead": "The loop starts at `i = keep - 1`, which is 2.",
+            "points": [
+              "It counts down to 1, so the oldest copy is moved first. Moving `app.log.1` first would overwrite `app.log.2`."
+            ],
+            "focus": [
+              "rot"
+            ],
+            "set": {
+              "rot": {
+                "sub": "keep = 3, i = 2"
+              }
+            },
+            "wire": {
+              "moving": "the counter: 2",
+              "form": "a number",
+              "carriedBy": "shell arithmetic in the same shell",
+              "payload": {
+                "i": 2,
+                "keep": 3
+              }
+            },
+            "code": {
+              "lines": "10"
+            }
+          },
+          {
+            "lead": "`app.log.2` exists, so it is renamed to `app.log.3`.",
+            "points": [
+              "`mv` moves the name, not a copy of the text, so the text `old copy two` goes with it."
+            ],
+            "focus": [
+              "f2",
+              "f3"
+            ],
+            "move": [
+              {
+                "from": "f2",
+                "to": "f3",
+                "label": "old copy two"
+              }
+            ],
+            "set": {
+              "f2": {
+                "sub": "does not exist"
+              },
+              "f3": {
+                "sub": "old copy two"
+              }
+            },
+            "wire": {
+              "from": "f2",
+              "to": "f3",
+              "moving": "1 file, 13 bytes",
+              "form": "a file name with its contents",
+              "carriedBy": "mv, a rename in the same folder",
+              "payload": {
+                "app.log.2": "old copy two\n",
+                "becomes": "app.log.3"
+              }
+            },
+            "code": {
+              "lines": "11-12"
+            }
+          },
+          {
+            "lead": "`app.log.1` exists, so it is renamed to `app.log.2`.",
+            "points": [
+              "The slot at `app.log.2` is free now, so nothing is overwritten. The counter is now 1."
+            ],
+            "focus": [
+              "f1",
+              "f2"
+            ],
+            "move": [
+              {
+                "from": "f1",
+                "to": "f2",
+                "label": "old copy one"
+              }
+            ],
+            "set": {
+              "f1": {
+                "sub": "does not exist"
+              },
+              "f2": {
+                "sub": "old copy one"
+              },
+              "rot": {
+                "sub": "keep = 3, i = 1"
+              }
+            },
+            "wire": {
+              "from": "f1",
+              "to": "f2",
+              "moving": "1 file, 13 bytes",
+              "form": "a file name with its contents",
+              "carriedBy": "mv, a rename in the same folder",
+              "payload": {
+                "app.log.1": "old copy one\n",
+                "becomes": "app.log.2"
+              }
+            },
+            "code": {
+              "lines": "11-12"
+            }
+          },
+          {
+            "lead": "The counter drops to 0, so `(( i >= 1 ))` is false and the loop ends.",
+            "points": [
+              "Nothing was left to move at slot 1, so the loop stops before the live log is touched."
+            ],
+            "focus": [
+              "rot"
+            ],
+            "set": {
+              "rot": {
+                "sub": "keep = 3, i = 0"
+              }
+            },
+            "wire": {
+              "moving": "the counter: 0, nothing moves",
+              "form": "a number",
+              "carriedBy": "shell arithmetic in the same shell",
+              "payload": {
+                "i": 0
+              }
+            },
+            "code": {
+              "lines": "10"
+            }
+          },
+          {
+            "lead": "`mv app.log app.log.1` renames the live log into slot 1.",
+            "points": [
+              "The 22 bytes of the live log now sit under `app.log.1`, and `app.log` no longer exists."
+            ],
+            "focus": [
+              "f0",
+              "f1"
+            ],
+            "move": [
+              {
+                "from": "f0",
+                "to": "f1",
+                "label": "22 bytes"
+              }
+            ],
+            "set": {
+              "f0": {
+                "sub": "does not exist"
+              },
+              "f1": {
+                "sub": "22 bytes"
+              }
+            },
+            "wire": {
+              "from": "f0",
+              "to": "f1",
+              "moving": "1 file, 22 bytes",
+              "form": "a file name with its contents",
+              "carriedBy": "mv, a rename in the same folder",
+              "payload": {
+                "app.log": "new line 1\nnew line 2\n",
+                "becomes": "app.log.1"
+              }
+            },
+            "code": {
+              "lines": "15"
+            }
+          },
+          {
+            "lead": "`: > app.log` {{truncate|truncates}} the new live log to zero bytes.",
+            "points": [
+              "A program that reopens `app.log` by name writes into this new empty file, so it keeps logging under the same name."
+            ],
+            "focus": [
+              "f0"
+            ],
+            "set": {
+              "f0": {
+                "sub": "0 bytes, empty"
+              }
+            },
+            "wire": {
+              "moving": "nothing: the file is emptied to 0 bytes",
+              "form": "an empty file",
+              "carriedBy": "shell redirection `: >`",
+              "payload": {
+                "app.log": "0 bytes"
+              }
+            },
+            "code": {
+              "lines": "16"
+            }
+          },
+          {
+            "lead": "The `echo` on line 17 prints one line, and the script ends.",
+            "points": [
+              "That line is the only output the script prints, so it is the one a cron job or a person sees."
+            ],
+            "focus": [
+              "rot"
+            ],
+            "wire": {
+              "moving": "1 line of text, 24 bytes",
+              "form": "text on standard output",
+              "carriedBy": "echo, written to the terminal",
+              "payload": "rotated app.log, kept 3",
+              "lang": "text"
+            },
+            "code": {
+              "lines": "17"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "What happens if `app.log.3` already holds `old copy three` before the run?",
+      "a": "The `rm -f app.log.3` on line 8 deletes `old copy three` before anything moves, so that text is gone. `app.log.2` then becomes `app.log.3`, and nothing in the run keeps the old copy."
+    },
+    {
+      "q": "What changes if you run it with KEEP set to 2 on the same three files?",
+      "a": "`rm -f app.log.2` deletes `old copy two` first. Then `app.log.1` becomes `app.log.2`, the live log becomes `app.log.1`, and no `app.log.3` is created. The output is `rotated app.log, kept 2`."
+    },
+    {
+      "q": "What happens when `app.log` is empty?",
+      "a": "The test `[ -s app.log ]` on line 7 is false, so the function prints `nothing to rotate` and returns on line 7. No file is deleted, renamed or emptied."
+    }
+  ],
+  "references": [
+    {
+      "title": "GNU Bash manual: Shell Arithmetic",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html#Shell-Arithmetic",
+      "note": "What `(( i = keep - 1 ))` and `(( i >= 1 ))` mean."
+    },
+    {
+      "title": "GNU coreutils manual: mv invocation",
+      "url": "https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html",
+      "note": "What a rename with mv does. This run used the BSD mv that ships with macOS, which the GNU page does not describe."
+    }
+  ]
+}

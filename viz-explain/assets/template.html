@@ -112,7 +112,7 @@ nav.contents a:hover { border-color: var(--accent); }
 .stage-body { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); grid-template-areas: "diagram text" "code wire"; }
 .stage-body.nocode { grid-template-areas: "diagram text" "diagram wire"; }
 .stage-body.nocode.nodiagram, .stage-body.nodiagram { grid-template-areas: "text text" "code wire"; }
-.diagram { grid-area: diagram; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; min-width: 0; display: flex; align-items: center; padding: 8px; }
+.diagram { grid-area: diagram; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; min-width: 0; display: flex; align-items: center; align-self: start; padding: 8px; }
 .diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; flex: none; }
 .steptext { grid-area: text; min-width: 0; }
 .steptext .stepno { font: 600 13px var(--sans); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; }
@@ -139,7 +139,7 @@ nav.contents a:hover { border-color: var(--accent); }
 .code .ln::before { content: attr(data-n); display: inline-block; width: 4.2em; padding-right: 1.2em; text-align: right; color: var(--code-gutter); }
 .code .ln.hl { background: var(--code-sel); }
 .code .ln.hl::before { color: var(--t-number); }
-.code .ln.was { background: var(--code-line); }
+.code .ln.was { box-shadow: inset 3px 0 0 var(--code-gutter); } /* where control came from: a bar, not a fill */
 .code.payload pre { max-height: 360px; }
 .code.payload .ln::before { display: none; }
 .code.payload .ln { padding-left: 12px; }
@@ -225,14 +225,14 @@ details.fold > summary { cursor: pointer; font: 600 22px var(--sans); margin: 48
 .refs li { margin: 4px 0; }
 footer { margin-top: 56px; color: var(--dim); font-size: 13px; }
 @media (max-width: 1100px) {
-  .stage-body, .stage-body.nocode, .stage-body.nodiagram { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "diagram" "wire" "code"; }
+  .stage-body, .stage-body.nocode, .stage-body.nodiagram { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "diagram" "code" "wire"; }
   .io { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
   html { font-size: 16px; }
   .stage-head { padding: 10px 12px; } .stage-body { padding: 12px; gap: 12px; }
-  .diagram { justify-content: flex-start; }
-  .diagram svg { max-width: none; }
+  /* On a phone the whole diagram is scaled to fit: smaller labels beat boxes cut off at the edge. */
+  .diagram svg { min-width: 0 !important; max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .e.live line { animation: none; }
@@ -314,30 +314,37 @@ function prose(b, tag = 'div') {
 const KW = {
   python: 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case',
   js: 'async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield interface type implements enum readonly private public protected',
-  java: 'abstract assert break case catch class continue default do else enum extends final finally for if implements import instanceof interface native new package private protected public return static super switch synchronized this throw throws try void volatile while var record fun val override object when data suspend func go defer chan select struct map range package type fn let mut impl pub use mod trait match crate self Self where unsafe move ref dyn loop as in',
+  java: 'abstract assert boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while var record yield sealed permits non-sealed',
+  kotlin: 'as break class continue do else for fun if in interface is object package return super this throw try typealias val var when while by catch constructor data enum finally get import init inner lateinit open override private protected public sealed set suspend companion internal const inline reified crossinline noinline out vararg tailrec operator infix value annotation',
+  rust: 'as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while',
+  go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var',
   sql: 'select from where join left right inner outer full cross on group by order having limit offset insert into values update set delete create table index view as and or not null is in exists between like case when then else end distinct union all with returning primary key foreign references default',
-  bash: 'if then else elif fi for while do done case esac function in return export local readonly',
+  bash: 'if then else elif fi for while until do done case esac function in return export local readonly declare set unset shift trap exit source select time break continue',
   yaml: '',
 };
 const CONST = /^(true|false|null|None|True|False|nil|undefined|NULL)$/;
 function rulesFor(lang) {
   const l = (lang || 'text').toLowerCase();
-  const fam = ({ py: 'python', python: 'python', js: 'js', javascript: 'js', ts: 'js', typescript: 'js', tsx: 'js', jsx: 'js', json: 'json', java: 'java', kotlin: 'java', kt: 'java', go: 'java', rust: 'java', rs: 'java', c: 'java', cpp: 'java', cs: 'java', csharp: 'java', scala: 'java', swift: 'java', sql: 'sql', yaml: 'yaml', yml: 'yaml', bash: 'bash', sh: 'bash', shell: 'bash', zsh: 'bash', ruby: 'python', rb: 'python' })[l] || 'text';
+  const fam = ({ py: 'python', python: 'python', js: 'js', javascript: 'js', ts: 'js', typescript: 'js', tsx: 'js', jsx: 'js', json: 'json', java: 'java', kotlin: 'kotlin', kt: 'kotlin', kts: 'kotlin', go: 'go', rust: 'rust', rs: 'rust', c: 'java', cpp: 'java', cs: 'java', csharp: 'java', scala: 'java', swift: 'java', sql: 'sql', yaml: 'yaml', yml: 'yaml', bash: 'bash', sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ruby: 'python', rb: 'python' })[l] || 'text';
   if (fam === 'text') return null;
   const hashC = fam === 'python' || fam === 'bash' || fam === 'yaml';
   const r = [];
   if (hashC) r.push(['c', /#.*/y]);
   if (fam === 'sql') r.push(['c', /--.*/y]);
-  if (fam === 'js' || fam === 'java') { r.push(['c', /\/\/.*/y]); r.push(['c', /\/\*[\s\S]*?(\*\/|$)/y]); }
+  const cfam = ['js', 'java', 'kotlin', 'rust', 'go'].includes(fam);
+  if (cfam) { r.push(['c', /\/\/.*/y]); r.push(['c', /\/\*[\s\S]*?(\*\/|$)/y]); }
+  if (fam === 'java' || fam === 'kotlin' || fam === 'python') r.push(['k', /@[A-Za-z_][\w.]*/y]);
+  if (fam === 'rust') { r.push(['k', /#!?\[[^\]\n]*\]/y]); r.push(['s', /'(?:\\.|[^\\'\n])'/y]); r.push(['t', /'[A-Za-z_]\w*/y]); r.push(['f', /[A-Za-z_]\w*!(?=[(\[{])/y]); }
+  if (fam === 'kotlin' || fam === 'java') r.push(['s', /"""[\s\S]*?("""|$)/y]);
+  if (fam === 'bash') { r.push(['t', /\$\(\(|\$\(|\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$-]/y]); r.push(['s', /<<-?\s*['"]?\w+['"]?/y]); }
   if (fam === 'python') r.push(['s', /("""|''')[\s\S]*?(\1|$)/y]);
   if (fam === 'json') r.push(['p', /"(?:[^"\\]|\\.)*"(?=\s*:)/y]);
   if (fam === 'yaml') r.push(['p', /[A-Za-z_][\w.-]*(?=\s*:(\s|$))/y]);
   r.push(['s', /"(?:[^"\\\n]|\\.)*"?/y]);
-  if (fam !== 'json') r.push(['s', /'(?:[^'\\\n]|\\.)*'?/y]);
+  if (fam !== 'json' && fam !== 'rust') r.push(['s', /'(?:[^'\\\n]|\\.)*'?/y]);
   if (fam === 'js') r.push(['s', /`(?:[^`\\]|\\.)*`?/y]);
-  if (fam === 'bash') r.push(['t', /\$\{?[A-Za-z_][\w]*\}?/y]);
   r.push(['n', /-?\b(0x[\da-fA-F]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)\b/y]);
-  r.push(['w', /[A-Za-z_$][\w$]*/y]);
+  r.push(['w', fam === 'bash' ? /[A-Za-z_][\w-]*/y : /[A-Za-z_$][\w$]*/y]);
   r.push(['o', /[=<>!+\-*/%&|^~?:]+/y]);
   r.push(['u', /[{}()[\],.;@]/y]);
   return { r, fam, kw: new Set((KW[fam] || '').split(' ').filter(Boolean)) };
@@ -355,6 +362,7 @@ function highlight(code, lang) {
           const kwTest = spec.fam === 'sql' ? s.toLowerCase() : s;
           if (CONST.test(s)) cls = 'b';
           else if (spec.kw.has(kwTest)) cls = 'k';
+          else if (spec.fam === 'rust' && /^(u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|char|str)$/.test(s)) cls = 't';
           else if (/^\s*\(/.test(code.slice(i + s.length))) cls = 'f';
           else if (/^[A-Z][a-z0-9]/.test(s) && spec.fam !== 'sql') cls = 't';
           else if (prevWord === '.' ) cls = 'p';
@@ -559,7 +567,9 @@ function buildCode(files, host, onTab) {
   box.append(headEl, pre); host.appendChild(box);
   let shown = -1;
   function idxOf(ref) { if (ref == null) return Math.max(shown, 0); const i = files.findIndex(f => f.id === ref || f.path === ref); return i < 0 ? 0 : i; }
-  function range(ref) { if (!ref || !ref.lines) return [0, -1]; const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); return m ? [+m[1], +(m[2] || m[1])] : [0, -1]; }
+  // "16-17,20-21": only the lines that ran, so a branch that was skipped is not marked.
+  function spans(ref) { if (!ref || !ref.lines) return []; return String(ref.lines).split(',').map(x => x.trim().match(/^(\d+)(?:-(\d+))?$/)).filter(Boolean).map(m => [+m[1], +(m[2] || m[1])]); }
+  const inSpans = (n, sp) => sp.some(([x, y]) => n >= x && n <= y);
   function show(ref, prev) {
     ref = ref || {};
     const i = idxOf(ref.file);
@@ -567,9 +577,9 @@ function buildCode(files, host, onTab) {
     headEl.querySelectorAll('.tab').forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
     const f = files[i];
     let a = 0, b = -1;
-    if (ref.lines) { const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); if (m) { a = +m[1]; b = +(m[2] || m[1]); } }
-    const [pa, pb] = prev && idxOf(prev.file) === i ? range(prev) : [0, -1];
-    pre.querySelectorAll('.ln').forEach(l => { const n = +l.dataset.n; const on = n >= a && n <= b; l.classList.toggle('hl', on); l.classList.toggle('was', !on && n >= pa && n <= pb); });
+    const cur = spans(ref); if (cur.length) { a = Math.min(...cur.map(x => x[0])); b = Math.max(...cur.map(x => x[1])); }
+    const was = prev && idxOf(prev.file) === i ? spans(prev) : [];
+    pre.querySelectorAll('.ln').forEach(l => { const n = +l.dataset.n; const on = inSpans(n, cur); l.classList.toggle('hl', on); l.classList.toggle('was', !on && inSpans(n, was)); });
     if (f.url) {
       let u = f.url;
       if (a) u += /gitlab/.test(u) ? '#L' + a + '-' + b : '#L' + a + (b > a ? '-L' + b : '');
@@ -587,6 +597,9 @@ function drawDiagram(sc, host, ctl = {}) {
   let paused = false; const motionBtn = ctl.motionBtn;
   if (motionBtn) motionBtn.onclick = () => { paused = !paused; motionBtn.setAttribute('aria-pressed', paused); motionBtn.textContent = paused ? 'Play motion' : 'Pause motion'; root.getAnimations ? flowG.querySelectorAll('circle').forEach(d => d.getAnimations().forEach(a => paused ? a.pause() : a.play())) : 0; };
   const nodes = sc.nodes || [], edges = sc.edges || [];
+  // On a phone a left-to-right diagram is turned to run top to bottom, so it fits the width at a readable size.
+  const flip = innerWidth <= 600 && !nodes.some(n => n.cells);
+  const C = n => (flip ? n.row : n.col) || 0, Rw = n => (flip ? n.col : n.row) || 0;
   const plain = n => !n.cells;
   const PADX = 16, M = 24;
   // Gaps leave room for the widest record label, so a moving record never covers the boxes it travels between.
@@ -597,7 +610,6 @@ function drawDiagram(sc, host, ctl = {}) {
   // Peer boxes are one size: every plain box in a scene takes the widest label's width and the tallest height.
   let w = 120;
   nodes.filter(plain).forEach(n => { w = Math.max(w, measure(n.label || '', '500 14px Barlow, system-ui, sans-serif') + 2 * PADX, measure(n.sub || '', '400 12px "JetBrains Mono", monospace') + 2 * PADX); });
-  const allSubs = [n => n.sub].concat((sc.steps || []).map(s => n => (s.set && s.set[n.id] && s.set[n.id].sub)));
   (sc.steps || []).forEach(s => Object.values(s.set || {}).forEach(v => { if (v.sub) w = Math.max(w, measure(v.sub, '400 12px "JetBrains Mono", monospace') + 2 * PADX); }));
   w = Math.min(Math.ceil(w), 260);
   const anySub = nodes.some(n => n.sub) || (sc.steps || []).some(s => Object.values(s.set || {}).some(v => v.sub));
@@ -609,7 +621,7 @@ function drawDiagram(sc, host, ctl = {}) {
     const rows = all.reduce((a, b) => (b.length > a.length ? b : a)); const cols = Math.max(1, ...all.flatMap(rs => rs.map(r => r.length))); let cw = CW; all.flat(2).forEach(c => { cw = Math.max(cw, measure(String(c), '400 13px "JetBrains Mono", monospace') + 16); }); cw = Math.ceil(cw); return { rows, cols, cw, w: cols * cw, h: Math.max(1, rows.length) * CH + 22 + (rows.length <= 1 ? 14 + (hasPtr(n) ? 18 : 0) : 0) }; };
   const hasPtr = n => !!n.pointers || (sc.steps || []).some(s => s.set && s.set[n.id] && s.set[n.id].pointers);
   const colW = {}, rowH = {};
-  nodes.forEach(n => { const c = n.col || 0, r = n.row || 0; const sz = n.cells ? tsize(n) : { w, h }; n._sz = sz; colW[c] = Math.max(colW[c] || 0, n.cells ? sz.w : w); rowH[r] = Math.max(rowH[r] || 0, sz.h); });
+  nodes.forEach(n => { const c = C(n), r = Rw(n); const sz = n.cells ? tsize(n) : { w, h }; n._sz = sz; colW[c] = Math.max(colW[c] || 0, n.cells ? sz.w : w); rowH[r] = Math.max(rowH[r] || 0, sz.h); });
   const cols = Object.keys(colW).map(Number).sort((a, b) => a - b), rows = Object.keys(rowH).map(Number).sort((a, b) => a - b);
   const maxC = Math.max(...cols), maxR = Math.max(...rows);
   const cx = {}, cy = {}; let x = M;
@@ -625,7 +637,7 @@ function drawDiagram(sc, host, ctl = {}) {
   const mk = defs.firstChild.id; root.appendChild(defs);
   if (!document.getElementById('VE_HATCH')) defs.insertAdjacentHTML('beforeend', '<pattern id="VE_HATCH" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--heat-bp)"/><rect width="2" height="6" fill="var(--hatch)"/></pattern>');
   const hasHeat = nodes.some(n => n.busy != null || n.backpressured != null) || (sc.steps || []).some(s => Object.values(s.set || {}).some(v => v.busy != null || v.backpressured != null));
-  const pos = {}; nodes.forEach(n => { const s = n._sz; pos[n.id] = { x: cx[n.col || 0] - (n.cells ? s.w : w) / 2, y: cy[n.row || 0] - (n.cells ? s.h : h) / 2, w: n.cells ? s.w : w, h: n.cells ? s.h : h }; });
+  const pos = {}; nodes.forEach(n => { const s = n._sz; pos[n.id] = { x: cx[C(n)] - (n.cells ? s.w : w) / 2, y: cy[Rw(n)] - (n.cells ? s.h : h) / 2, w: n.cells ? s.w : w, h: n.cells ? s.h : h }; });
   const clip = (p, q) => { // point on p's border on the way to q's centre
     const pc = { x: p.x + p.w / 2, y: p.y + p.h / 2 }, qc = { x: q.x + q.w / 2, y: q.y + q.h / 2 };
     const dx = qc.x - pc.x, dy = qc.y - pc.y; if (!dx && !dy) return pc;
@@ -826,6 +838,9 @@ function drawDiagram(sc, host, ctl = {}) {
     });
   }
   host.appendChild(root);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
+    flowG.querySelectorAll('circle').forEach(d => d.getAnimations().forEach(a => (e.isIntersecting && !paused ? a.play() : a.pause())));
+  })).observe(host);
   return { show, kinds };
 }
 

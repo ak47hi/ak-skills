@@ -1,0 +1,49 @@
+{
+  "script": "rotate.sh",
+  "args": [
+    "app.log",
+    "3"
+  ],
+  "exit": 0,
+  "stdout": "nothing to rotate\n",
+  "stderr": "",
+  "truncated": false,
+  "events": [
+    {
+      "line": 3,
+      "func": "main",
+      "depth": 1,
+      "command": "set -euo pipefail"
+    },
+    {
+      "line": 20,
+      "func": "main",
+      "depth": 1,
+      "command": "rotate app.log 3"
+    },
+    {
+      "line": 6,
+      "func": "rotate",
+      "depth": 1,
+      "command": "local log=app.log keep=3"
+    },
+    {
+      "line": 7,
+      "func": "rotate",
+      "depth": 1,
+      "command": "'[' -s app.log ']'"
+    },
+    {
+      "line": 7,
+      "func": "rotate",
+      "depth": 1,
+      "command": "echo 'nothing to rotate'"
+    },
+    {
+      "line": 7,
+      "func": "rotate",
+      "depth": 1,
+      "command": "return 0"
+    }
+  ]
+}

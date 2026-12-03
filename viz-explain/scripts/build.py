@@ -139,7 +139,7 @@ def main(argv):
     if "--no-check" not in argv:
         sys.path.insert(0, str(HERE))
         from check import check
-        rep = check(spec, path)
+        rep = check(spec)
         for w in rep.warnings:
             print("warning:", w, file=sys.stderr)
         for e in rep.errors:

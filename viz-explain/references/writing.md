@@ -15,7 +15,7 @@ then show what happens underneath.
 The example is the smallest case that still shows the effect. A big example makes the reader parse the
 example instead of the idea.
 
-- 3 to 6 boxes in a scene; the check refuses more than 8. Leave out every part the relationship does not
+- 3 to 6 boxes in a scene; the check warns above 6 and refuses more than 8. Leave out every part the relationship does not
   need, and name it in the text if the reader will ask.
 - One record type, 2 to 4 fields, short ids (`o-5512`, `u-1307`).
 - Round numbers that make the arithmetic visible: 200 orders a second, 2 ms a lookup, 400 ms busy. The
@@ -47,6 +47,9 @@ example instead of the idea.
 
 ## The words
 
+- **Room per place** (the check enforces it): a step's lead at most 16 words, 3 points of 28 words, a
+  takeaway of 24; a block's lead 20 words, 5 points of 40, a takeaway of 40; block labels 2 to 4 words. A
+  code chip counts as one word. Write the lead first as the one thing the step shows, then cut.
 - **Say what happens, to what, and why.** Not "it smooths throughput" but what the reader would see:
   "the receiver always has a buffer to read, so it keeps writing 50,000 records a second". The check
   rejects vague words (smooth, seamless, leverage, efficient, robust, under the hood, simply ...) and
@@ -54,6 +57,8 @@ example instead of the idea.
 - **Facts come from the official docs or from a run you did.** A fact that is neither (general knowledge
   you are sure of) may go on the page without a source, but list it in your delivery note so the reader can
   check it.
+- **A formula applied to cases you did not run** ("attempt 4 would wait 800 ms") is stated as the formula's
+  result in the text ("by the formula"), never shown on a wire as if observed.
 - **Give the number** when there is one, with its unit, and say where it comes from. A made-up number is
   marked: "say, 20 seconds", or `illustrative` on the wire.
 - **Shortest common word.** "use", not "utilize". Define a term the first time it appears, through its
@@ -75,7 +80,7 @@ example instead of the idea.
   stack the rest in rows, or drop the box the relationship does not need (often the sink or the caller). Wider diagrams scroll inside their frame, which hides boxes.
 - **Lay out on the grid.** `col` runs left to right in the order data flows; `row` stacks things that
   happen side by side or at another layer (callers on the left, stores on the right, helpers above and
-  below the function that calls them). Keep it to 3 columns when the scene has code beside it, and record labels to about 12 characters.
+  below the function that calls them). Keep a diagram to about 800 px (3 to 4 columns) and record labels to about 12 characters.
 - **Peers are one size and in line.** The runtime draws every plain box in a scene the same size, so put
   siblings (replica 1 and replica 2, three helper functions) in one column or one row.
 - **No edge through a box.** The check refuses a straight edge that crosses a third box: move a box.
