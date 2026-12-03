@@ -80,7 +80,7 @@ example instead of the idea.
   stack the rest in rows, or drop the box the relationship does not need (often the sink or the caller). Wider diagrams scroll inside their frame, which hides boxes.
 - **Lay out on the grid.** `col` runs left to right in the order data flows; `row` stacks things that
   happen side by side or at another layer (callers on the left, stores on the right, helpers above and
-  below the function that calls them). Keep it to 3 columns when the scene has code beside it, and record labels to about 12 characters.
+  below the function that calls them). Keep a diagram to about 800 px (3 to 4 columns) and record labels to about 12 characters.
 - **Peers are one size and in line.** The runtime draws every plain box in a scene the same size, so put
   siblings (replica 1 and replica 2, three helper functions) in one column or one row.
 - **No edge through a box.** The check refuses a straight edge that crosses a third box: move a box.

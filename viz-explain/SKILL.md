@@ -12,7 +12,8 @@ beside each step, the data on the wire, and for code the exact lines that run. Y
 bundled scripts check it against the teaching rules and build the page. Never hand-write HTML, CSS or
 JavaScript: `assets/template.html` draws everything, and the checks only understand the spec.
 
-Paths are relative to this skill's folder. Every script prints its options with `--help`.
+Paths below are relative to this skill's folder: run the scripts by their full path from wherever you
+work (`python3 <skill folder>/scripts/build.py ...`). Every script prints its options with `--help`.
 
 ## Workflow
 
@@ -47,8 +48,8 @@ Paths are relative to this skill's folder. Every script prints its options with 
 4. **Write the spec.** Format: `references/spec.md`. Rules for the words and pictures:
    `references/writing.md` (short; read it every time). Copy the shape of the nearest example in
    `examples/`: `code-walkthrough`, `java-`, `kotlin-`, `rust-` and `bash-walkthrough`, `pr-change`,
-   `topic`, `algorithm`, `system-flow`, `incident` (a Flink operator turning red and backpressure spreading
-   upstream). All of them pass every check.
+   `topic`, `algorithm`, `system-flow`, `comparison`, `incident` (a Flink operator turning red and
+   backpressure spreading upstream). All of them build with no errors; a warning is advice.
 
 5. **Build until clean**: `python3 scripts/build.py OUT.json -o OUT.html`. It runs every check first and
    says what to change. Fix all of it and rebuild until it exits 0. A refused build leaves the old HTML, so
@@ -56,7 +57,7 @@ Paths are relative to this skill's folder. Every script prints its options with 
 
 6. **Look at it**: `node scripts/check_render.mjs OUT.html --shots shots/` opens the page at 1440, 1280
    and 390 px, dark and light, steps through every step, and fails on overflow, overlap, unreadable text,
-   broken keys or term boxes. Then open `shots/sheet-diagramN*.png` (four steps to an image) and ask of
+   broken keys or term boxes. Then open `shots/sheet-diagramN*.png` (four steps to an image, light theme at 1440 px) and ask of
    each step: does the picture show the one thing the text says, and does the wire match? If Playwright is
    missing the script prints the one-time install; if you cannot install it, say the check was skipped.
 

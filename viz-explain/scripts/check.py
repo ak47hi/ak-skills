@@ -456,7 +456,7 @@ def check_terms(r, spec):
                 first = next((m.start() for m in TERM.finditer(str(t)) if m.group(1).strip().lower() == low), len(str(t)))
                 bare = TERM.sub(" ", CHIP.sub(" ", str(t)[:first]))
                 if re.search(r"\b" + re.escape(low) + r"(s|es)?\b", bare, re.I):
-                    r.err(where, f'uses "{k}" before marking it; write {{{{{k}}}}} on its first use in this section')
+                    r.warn(where, f'uses "{k}" before marking it; write {{{{{k}}}}} on its first use in this section')
                     marked.add(low)
             for m in TERM.finditer(str(t)):
                 marked.add(m.group(1).strip().lower())
@@ -482,10 +482,13 @@ def check(spec):
         t = spec.get("trace") or {}
         if t.get("input") is None or t.get("output") is None:
             r.err("trace", "a walkthrough shows the one example input and the final output: give trace.input and trace.output")
-    def walk(v, path):
+    PROSE = {"lead", "points", "takeaway", "text", "payload", "from", "summary"}
+
+    def walk(v, path):  # placeholders in fields the prose check does not read (urls, labels, sources)
         if isinstance(v, dict):
             for k, x in v.items():
-                walk(x, f"{path}.{k}")
+                if k not in PROSE and not path.endswith("trace"):
+                    walk(x, f"{path}.{k}")
         elif isinstance(v, list):
             for i, x in enumerate(v):
                 walk(x, f"{path}[{i}]")

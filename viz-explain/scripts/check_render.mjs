@@ -11,7 +11,7 @@
 // Exit 0 when clean, 1 on problems, 2 when Playwright is missing (the page itself is still fine to open).
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -40,7 +40,11 @@ if (!pw) {
   console.error('Playwright is not installed, so the browser check was skipped. Set it up once with:\n  npm install --prefix ~/.cache/viz-explain playwright && npx --prefix ~/.cache/viz-explain playwright install chromium');
   process.exit(2);
 }
-if (shots) mkdirSync(shots, { recursive: true });
+if (shots) {
+  mkdirSync(shots, { recursive: true });
+  // Start clean, so a contact sheet never mixes in steps from an earlier run.
+  for (const f of readdirSync(shots)) if (/^(sheet-|dark-|light-).*\.png$/.test(f)) rmSync(join(shots, f));
+}
 
 const problems = [];
 const browser = await pw.chromium.launch();
@@ -170,7 +174,7 @@ if (shots) {
     const list = all.slice(part * 4, part * 4 + 4);
     const imgs = list.map(([k, f]) => `<figure><figcaption>Step ${k}</figcaption><img src="data:image/png;base64,${readFileSync(join(shots, f)).toString('base64')}"></figure>`).join('');
     await sp.setContent(`<style>body{margin:0;background:#fff;font:600 20px system-ui}main{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}figure{margin:0}img{width:100%;border:1px solid #ccc}figcaption{margin:0 0 4px}</style><main>${imgs}</main>`);
-    await sp.screenshot({ path: join(shots, `sheet-diagram${d}${all.length > 4 ? '-' + 'abc'[part] : ''}.png`), fullPage: true });
+    await sp.screenshot({ path: join(shots, `sheet-diagram${d}${all.length > 4 ? '-' + (part + 1) : ''}.png`), fullPage: true });
     }
   }
 }
