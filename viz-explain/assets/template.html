@@ -567,7 +567,9 @@ function buildCode(files, host, onTab) {
   box.append(headEl, pre); host.appendChild(box);
   let shown = -1;
   function idxOf(ref) { if (ref == null) return Math.max(shown, 0); const i = files.findIndex(f => f.id === ref || f.path === ref); return i < 0 ? 0 : i; }
-  function range(ref) { if (!ref || !ref.lines) return [0, -1]; const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); return m ? [+m[1], +(m[2] || m[1])] : [0, -1]; }
+  // "16-17,20-21": only the lines that ran, so a branch that was skipped is not marked.
+  function spans(ref) { if (!ref || !ref.lines) return []; return String(ref.lines).split(',').map(x => x.trim().match(/^(\d+)(?:-(\d+))?$/)).filter(Boolean).map(m => [+m[1], +(m[2] || m[1])]); }
+  const inSpans = (n, sp) => sp.some(([x, y]) => n >= x && n <= y);
   function show(ref, prev) {
     ref = ref || {};
     const i = idxOf(ref.file);
@@ -575,9 +577,9 @@ function buildCode(files, host, onTab) {
     headEl.querySelectorAll('.tab').forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
     const f = files[i];
     let a = 0, b = -1;
-    if (ref.lines) { const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); if (m) { a = +m[1]; b = +(m[2] || m[1]); } }
-    const [pa, pb] = prev && idxOf(prev.file) === i ? range(prev) : [0, -1];
-    pre.querySelectorAll('.ln').forEach(l => { const n = +l.dataset.n; const on = n >= a && n <= b; l.classList.toggle('hl', on); l.classList.toggle('was', !on && n >= pa && n <= pb); });
+    const cur = spans(ref); if (cur.length) { a = Math.min(...cur.map(x => x[0])); b = Math.max(...cur.map(x => x[1])); }
+    const was = prev && idxOf(prev.file) === i ? spans(prev) : [];
+    pre.querySelectorAll('.ln').forEach(l => { const n = +l.dataset.n; const on = inSpans(n, cur); l.classList.toggle('hl', on); l.classList.toggle('was', !on && inSpans(n, was)); });
     if (f.url) {
       let u = f.url;
       if (a) u += /gitlab/.test(u) ? '#L' + a + '-' + b : '#L' + a + (b > a ? '-L' + b : '');
@@ -605,7 +607,6 @@ function drawDiagram(sc, host, ctl = {}) {
   // Peer boxes are one size: every plain box in a scene takes the widest label's width and the tallest height.
   let w = 120;
   nodes.filter(plain).forEach(n => { w = Math.max(w, measure(n.label || '', '500 14px Barlow, system-ui, sans-serif') + 2 * PADX, measure(n.sub || '', '400 12px "JetBrains Mono", monospace') + 2 * PADX); });
-  const allSubs = [n => n.sub].concat((sc.steps || []).map(s => n => (s.set && s.set[n.id] && s.set[n.id].sub)));
   (sc.steps || []).forEach(s => Object.values(s.set || {}).forEach(v => { if (v.sub) w = Math.max(w, measure(v.sub, '400 12px "JetBrains Mono", monospace') + 2 * PADX); }));
   w = Math.min(Math.ceil(w), 260);
   const anySub = nodes.some(n => n.sub) || (sc.steps || []).some(s => Object.values(s.set || {}).some(v => v.sub));
@@ -834,6 +835,9 @@ function drawDiagram(sc, host, ctl = {}) {
     });
   }
   host.appendChild(root);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
+    flowG.querySelectorAll('circle').forEach(d => d.getAnimations().forEach(a => (e.isIntersecting && !paused ? a.play() : a.pause())));
+  })).observe(host);
   return { show, kinds };
 }
 

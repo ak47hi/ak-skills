@@ -171,7 +171,7 @@ def edge_state_ok(r, where, v):
         r.err(where, "flow is a rate from 0 (stopped) to 1 (full speed)")
 
 
-def check_scene(r, sec_where, sc, spec, file_lines):
+def check_scene(r, sec_where, sc, spec):
     where = f"{sec_where} scene"
     if sc.get("title") and len(plain(sc["title"]).split()) > 7:
         r.err(where, f'title "{sc["title"]}" has more than 7 words')
@@ -382,14 +382,15 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             elif key not in fileinfo:
                 r.err(sw, f'code file "{key}" is not in the scene\'s code')
             elif c.get("lines"):
-                m = re.fullmatch(r"(\d+)(?:-(\d+))?", str(c["lines"]))
-                if not m:
-                    r.err(sw, f'lines "{c["lines"]}" must look like "12" or "12-18"')
+                parts = [re.fullmatch(r"(\d+)(?:-(\d+))?", x.strip()) for x in str(c["lines"]).split(",")]
+                if not all(parts):
+                    r.err(sw, f'lines "{c["lines"]}" must look like "12", "12-18" or "12-13,16-18"')
                 else:
-                    a, b = int(m.group(1)), int(m.group(2) or m.group(1))
                     first, last = fileinfo[key]
-                    if a > b or a < first or b > last:
-                        r.err(sw, f"lines {a}-{b} are outside the excerpt shown ({first}-{last})")
+                    for m in parts:
+                        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+                        if a > b or a < first or b > last:
+                            r.err(sw, f"lines {a}-{b} are outside the excerpt shown ({first}-{last})")
         elif files and spec.get("kind") in ("code-walkthrough", "pr-change"):
             r.warn(sw, "no code lines: a walkthrough step should point at the line that runs")
     ch = sc.get("chart")
@@ -438,6 +439,9 @@ def check_terms(r, spec):
         for t in texts:
             if not t:
                 continue
+            for c in CHIP.findall(str(t)):
+                if "{{" in c:
+                    r.err(where, f'{c} puts a term inside a code chip, where it shows as raw text; take the backticks off: {c.strip("`")}')
             for m in TERM.finditer(str(t)):
                 key = m.group(1).strip().lower()
                 if key not in keys:
@@ -462,7 +466,7 @@ def check_terms(r, spec):
     return used
 
 
-def check(spec, spec_path=None):
+def check(spec):
     r = Report()
     if spec.get("kind") not in KINDS:
         r.err("spec", f'kind must be one of {sorted(KINDS)}')
@@ -485,7 +489,7 @@ def check(spec, spec_path=None):
         elif isinstance(v, list):
             for i, x in enumerate(v):
                 walk(x, f"{path}[{i}]")
-        elif isinstance(v, str) and ("TODO" in v or ".example/" in v and "TODO" in v.upper()):
+        elif isinstance(v, str) and "TODO" in v:
             r.err(path.lstrip("."), f'still a placeholder: "{v[:60]}"')
     walk({k: v for k, v in spec.items() if k != "notes"}, "")
     secs = spec.get("sections") or []
@@ -519,7 +523,7 @@ def check(spec, spec_path=None):
         if not blocks and not sec.get("scene"):
             r.err(where, "has neither blocks nor a scene")
         if sec.get("scene"):
-            check_scene(r, where, sec["scene"], spec, None)
+            check_scene(r, where, sec["scene"], spec)
     if spec.get("kind") == "comparison":
         scenes = [s["scene"] for s in secs if s.get("scene")]
         if len(scenes) >= 2:
@@ -578,7 +582,7 @@ def main(argv):
     sys.path.insert(0, str(Path(__file__).parent))
     from build import load_spec  # resolves code "from" files, so line numbers are checked against the real file
     spec = load_spec(path)
-    rep = check(spec, path)
+    rep = check(spec)
     if "--json" in argv:
         print(json.dumps({"errors": rep.errors, "warnings": rep.warnings}, indent=2))
     else:

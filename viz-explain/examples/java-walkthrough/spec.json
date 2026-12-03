@@ -39,7 +39,7 @@
           "label": "The three amounts",
           "lead": "`total()` prices the order in three numbers: the subtotal, the discount and the tax, each from a helper method.",
           "points": [
-            "The order is a list of `{{record|records}}`, each with a SKU, a quantity and a unit price in whole cents.",
+            "The order is a list of {{record|records}}, each with a SKU, a quantity and a unit price in whole cents.",
             "Line 29 subtracts the discount, and line 30 adds the tax to what is left."
           ]
         },
@@ -56,8 +56,8 @@
           "label": "Where cents get rounded",
           "lead": "Both rounding steps are explicit in one line each, and the total always comes out in whole cents.",
           "points": [
-            "The `{{integer division|integer division}}` on line 17 drops the .5 from 2475 / 10, so the discount is 247 cents.",
-            "`Math.round` on line 23 turns the tax from 183.81 into 184 cents, because `{{basis point|825 basis points}}` is a fraction of the amount."
+            "The {{integer division|integer division}} on line 17 drops the .5 from 2475 / 10, so the discount is 247 cents.",
+            "`Math.round` on line 23 turns the tax from 183.81 into 184 cents, because {{basis point|825 basis points}} is a fraction of the amount."
           ],
           "takeaway": "Each rounding step is one line you can point to; no fraction of a cent reaches the total."
         }
@@ -350,7 +350,7 @@
           {
             "lead": "`discount()` returns a tenth of the subtotal: 2475 divided by 10 is 247 cents.",
             "points": [
-              "The `{{integer division|integer division}}` drops the .5, so the discount is 247 cents, not 247.5."
+              "The {{integer division|integer division}} drops the .5, so the discount is 247 cents, not 247.5."
             ],
             "focus": [
               "discount",

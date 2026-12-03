@@ -150,7 +150,7 @@ scratch file), leave `url` out and accept the warning.
   (read or written now), `window` (inside the range in play), `good` (settled, matched), `bad`
   (rejected), `off` (ruled out), `""` (back to normal). `pointers` moves named markers on a one-row table:
   `{ "mid": 3, "lo": 4 }`; the others stay where they were.
-- `code`: the lines this step runs. `file` names a code file's `id` or `path` (default: the first). The
+- `code`: the lines this step runs: `"9-15"`, or `"16-17,20-21"` to leave out a branch that did not run. `file` names a code file's `id` or `path` (default: the first). The
   lines the step before ran stay faintly marked, so the reader sees where control came from.
 - `wire` (required on every step): what is on the wire right now.
 

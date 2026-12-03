@@ -448,7 +448,7 @@
             ],
             "code": {
               "file": "push",
-              "lines": "16-21"
+              "lines": "16-17,20-21"
             },
             "wire": {
               "from": "push",
@@ -495,7 +495,7 @@
             ],
             "code": {
               "file": "push",
-              "lines": "15-21"
+              "lines": "15-17,20-21"
             },
             "wire": {
               "from": "push",
