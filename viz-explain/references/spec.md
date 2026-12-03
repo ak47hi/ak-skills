@@ -10,6 +10,7 @@ checks it. Fields not listed here are ignored. `examples/code-walkthrough/spec.j
 - Text: leads, points, takeaways, inline marks
 - Sections and blocks
 - Scenes: nodes, edges, code, steps
+- Live systems: busy and backpressure heat, buffers, flow, a chart
 - Steps: focus, move, set, code, wire
 - End matter: questions and references
 
@@ -161,6 +162,24 @@ accept the warning.
 
 When nothing moves, the wire still says so, and shows what sits where: queue depths, a held lock, an empty
 buffer.
+
+## Live systems: busy and backpressure heat, buffers, flow, a chart
+
+For a running system that slows down, backs up or recovers (a stream job, a queue consumer, a service
+under load). Each of these is set on a node or edge as its starting value, and changed by steps.
+
+| Field | On | What it draws |
+| --- | --- | --- |
+| `busy` | node, or a step's `set` | 0 to 100: the share of each second the box spends working. The box goes from blue (idle) to red (100), as the Flink web UI colours busy operators, with a meter along its bottom |
+| `backpressured` | node, or a step's `set` | 0 to 100: the share of each second it spends waiting for the next box. Wins over `busy` and turns the box dark, with a hatched meter |
+| `of`, `buffer` | edge, or a step's `edges` | `of` slots (at most 8) beside the receiving end, `buffer` of them full. Stand-ins for the real count: say the real number in the text |
+| `flow` | edge, or a step's `edges` | 0 to 1: a steady stream of dots along the edge, faster for a higher rate; 0 stops it. The stage gets a Pause motion button, and reduced motion shows still dots |
+| `chart` | scene | `{ "title", "unit", "max", "series": [ { "name", "tone", "values": [one per step] } ] }`, 1 to 3 series. Drawn beside the step text, growing one point per step, so a value creeping up is seen creeping up. Tones: `busy`, `backpressured`, `record`, `accent`, `ok`, `fail`, `state` |
+
+A step's `edges` is keyed `"from>to"`: `"edges": { "source>enrich": { "buffer": 4, "flow": 0.4 } }`. Like
+`set`, these last until a later step changes them. A node's `sub` that keeps its shape (`"lag 0"` to
+`"lag 12,000"`) counts up as the step plays, and a box whose status or heat jumps gets a short pulse.
+`examples/incident/` uses all of it.
 
 ## End matter
 

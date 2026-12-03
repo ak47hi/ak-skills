@@ -31,6 +31,8 @@ GLOSS_WORDS, GLOSS_SENTENCES = 40, 2
 QUESTIONS = (2, 4)
 REFERENCES = (1, 5)
 MAX_COLS, MAX_ROWS = 6, 6
+MAX_NODES = 8
+MAX_BUFFER = 8
 
 # Words that sound like an explanation but say nothing. Each maps to what to write instead.
 VAGUE = {
@@ -159,12 +161,26 @@ def segment_hits_box(p, q, box, pad=6):
     return False
 
 
+def edge_state_ok(r, where, v):
+    if v.get("of") is not None and not (isinstance(v["of"], int) and 0 <= v["of"] <= MAX_BUFFER):
+        r.err(where, f"of (buffer slots) is a whole number from 0 to {MAX_BUFFER}; draw a few slots that stand for the real number, and say the real number in the text")
+    if v.get("buffer") is not None and not (isinstance(v["buffer"], int) and 0 <= v["buffer"] <= (v.get("of") or MAX_BUFFER)):
+        r.err(where, "buffer (slots full) is a whole number from 0 to of")
+    if v.get("flow") is not None and not (isinstance(v["flow"], (int, float)) and 0 <= v["flow"] <= 1):
+        r.err(where, "flow is a rate from 0 (stopped) to 1 (full speed)")
+
+
 def check_scene(r, sec_where, sc, spec, file_lines):
     where = f"{sec_where} scene"
     if sc.get("title") and len(plain(sc["title"]).split()) > 7:
         r.err(where, f'title "{sc["title"]}" has more than 7 words')
     nodes = sc.get("nodes") or []
     ids = [n.get("id") for n in nodes]
+    # Small examples teach; big ones bury the point. A scene shows the few parts the relationship needs.
+    if len(nodes) > MAX_NODES:
+        r.err(where, f"{len(nodes)} boxes; a scene shows at most {MAX_NODES}. Keep the parts this relationship needs and name the rest in the text")
+    elif len(nodes) > 6:
+        r.warn(where, f"{len(nodes)} boxes; 3 to 6 read best. Is every box needed for this relationship?")
     if len(set(ids)) != len(ids):
         r.err(where, "two nodes share an id")
     cells = {}
@@ -177,6 +193,9 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             r.err(nw, f'kind "{n["kind"]}" is not one of {sorted(NODE_KINDS)}')
         if n.get("sub") and len(str(n["sub"])) > 30:
             r.err(nw, f'sub "{n["sub"]}" is over 30 characters')
+        for k in ("busy", "backpressured"):
+            if n.get(k) is not None and not (isinstance(n[k], (int, float)) and 0 <= n[k] <= 100):
+                r.err(nw, f"{k} is a percentage from 0 to 100")
         c, rw = n.get("col", 0), n.get("row", 0)
         if not (isinstance(c, int) and isinstance(rw, int)) or c < 0 or rw < 0:
             r.err(nw, "col and row must be whole numbers from 0")
@@ -207,6 +226,7 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             continue
         if e.get("label"):
             label_ok(r, ew, e["label"])
+        edge_state_ok(r, ew, e)
         ekeys.add(f"{e['from']}>{e['to']}")
         ekeys.add(f"{e['to']}>{e['from']}")
         if e.get("id"):
@@ -257,6 +277,10 @@ def check_scene(r, sec_where, sc, spec, file_lines):
         for e in edges:
             if e.get("label"):
                 gcands.append((len(str(e["label"])) * 6.4 + 32, f'edge label "{e["label"]}"'))
+        for e in edges:
+            slots = max([e.get("of") or 0] + [((st.get("edges") or {}).get(f'{e["from"]}>{e["to"]}') or {}).get("of") or 0 for st in sc.get("steps") or []])
+            if slots:
+                gcands.append((slots * 11 + 40, f'{slots} buffer slots on {e["from"]}>{e["to"]}'))
         gap, gwhy = max(gcands)
         cols = sorted({n.get("col", 0) for n in nodes})
         colw = {}
@@ -307,8 +331,16 @@ def check_scene(r, sec_where, sc, spec, file_lines):
                     r.err(sw, f'pointer "{pname}" must be a cell index (a whole number) or null')
                 elif idx is not None and byid[nid].get("cells") and not isinstance(byid[nid]["cells"][0], list) and not (0 <= idx < len(byid[nid]["cells"])):
                     r.err(sw, f'pointer "{pname}" points at cell {idx}, outside the table')
+            for k in ("busy", "backpressured"):
+                if v.get(k) is not None and not (isinstance(v[k], (int, float)) and 0 <= v[k] <= 100):
+                    r.err(sw, f"{k} for {nid} is a percentage from 0 to 100")
             if v.get("status") not in (None, "", "failed", "done"):
                 r.err(sw, 'status is "failed", "done" or ""')
+        for key, v in (s.get("edges") or {}).items():
+            if key not in ekeys:
+                r.err(sw, f'edges names "{key}", which is not an edge (write it as "from>to")')
+            else:
+                edge_state_ok(r, f"{sw} edge {key}", v)
         w = s.get("wire")
         if not w:
             r.err(sw, "needs a wire: what moves, its form, what carries it, and the payload (when nothing moves, say what sits where)")
@@ -348,6 +380,21 @@ def check_scene(r, sec_where, sc, spec, file_lines):
                         r.err(sw, f"lines {a}-{b} are outside the excerpt shown ({first}-{last})")
         elif files and spec.get("kind") in ("code-walkthrough", "pr-change"):
             r.warn(sw, "no code lines: a walkthrough step should point at the line that runs")
+    ch = sc.get("chart")
+    if ch:
+        series = ch.get("series") or []
+        if not ch.get("title"):
+            r.err(where + " chart", "needs a title, such as \"Busy time of enrich\"")
+        if not 1 <= len(series) <= 3:
+            r.err(where + " chart", "shows 1 to 3 series; more cannot be told apart in 320 px")
+        for k, se in enumerate(series, 1):
+            vals = se.get("values") or []
+            if len(vals) != len(steps):
+                r.err(where + " chart", f"series {k} has {len(vals)} values; give one per step ({len(steps)})")
+            if any(not isinstance(v, (int, float)) for v in vals):
+                r.err(where + " chart", f"series {k} values must be numbers")
+            if not se.get("name"):
+                r.err(where + " chart", f"series {k} needs a short name")
     if spec.get("kind") in ("code-walkthrough", "pr-change") and files and steps:
         if not any(s.get("code") for s in steps):
             r.err(where, "a walkthrough scene highlights the code each step runs; give steps a code.lines")

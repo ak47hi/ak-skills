@@ -124,6 +124,10 @@ Gather first: the timeline (alerts, deploys, logs, graphs), the system's diagram
 Never put customer data, tokens or internal hostnames on the page; replace them with values of the same
 shape and mark them illustrative.
 
+For a system that slows down or backs up, use the live-system fields (`busy`, `backpressured`, buffers,
+`flow`, a `chart`): see `references/spec.md` and `examples/incident/`, a Flink operator turning red and
+backpressure spreading to the operator before it.
+
 Plan: section 1 what users saw; section 2 the cause, in order (each step a moment: `set` a box `failed`, a
 queue's `sub` growing); section 3 the fix and what prevents a repeat (blocks). Blameless: name systems
 and decisions, not people.

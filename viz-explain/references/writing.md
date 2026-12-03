@@ -10,6 +10,19 @@ Write for a capable newcomer to this code or topic: a developer who could use it
 it. Start from what they already see (a function they call, an error they get, a config key they set) and
 then show what happens underneath.
 
+## The example: small, crisp, one point
+
+The example is the smallest case that still shows the effect. A big example makes the reader parse the
+example instead of the idea.
+
+- 3 to 6 boxes in a scene; the check refuses more than 8. Leave out every part the relationship does not
+  need, and name it in the text if the reader will ask.
+- One record type, 2 to 4 fields, short ids (`o-5512`, `u-1307`).
+- Round numbers that make the arithmetic visible: 200 orders a second, 2 ms a lookup, 400 ms busy. The
+  reader should be able to check the number in their head.
+- One cause per incident, one change per PR, one path per walkthrough. A second cause is a second scene.
+- Buffers and queues are drawn as a few slots that stand for the real count; say the real count in words.
+
 ## The page
 
 1. **Concrete before abstract.** Open with one real case, run it through the picture, and name the

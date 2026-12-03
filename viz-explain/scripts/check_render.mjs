@@ -109,7 +109,7 @@ for (const theme of ['dark', 'light']) {
               const span = Math.max(...lit.map(x => x.b.right)) - Math.min(...lit.map(x => x.b.left));
               const missing = lit.filter(x => !inside(x));
               // All lit boxes must show when they fit side by side in the frame; on a phone, at least one must.
-              if (span <= fr.width ? missing.length : missing.length === lit.length) out.push(`a box this step is about is outside the visible diagram (${missing.map(x => x.id).join(', ')})`);
+              if (span <= frame.clientWidth - 16 ? missing.length : missing.length === lit.length) out.push(`a box this step is about is outside the visible diagram (${missing.map(x => x.id).join(', ')})`);
             }
           }
           const text = st.querySelector('.steptext');

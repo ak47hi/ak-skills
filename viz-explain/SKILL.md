@@ -37,7 +37,8 @@ see their options.
    are in `references/writing.md`; read it once per page, it is short. The worked examples in `examples/`
    pass every check; copy the shape of the one nearest your kind: `code-walkthrough/` (real code, real
    trace), `topic/`, `algorithm/` (a table with pointers, the code beside it), `system-flow/` (no system to
-   run, so every value is marked illustrative).
+   run, so every value is marked illustrative), `incident/` (a bottleneck turning red and backpressure
+   spreading upstream, with flowing records, filling buffers and a chart).
 5. **Check and build until clean.**
    `python3 scripts/build.py OUT.json -o OUT.html`
    It runs every rule first and prints each problem with what to write instead. Fix them all and run it
@@ -56,7 +57,8 @@ see their options.
 
 ## Gotchas
 
-- One running example for the whole page. Every moving record carries a real value from it as its label
+- Keep the example small: 3 to 6 boxes, one record type, round numbers the reader can check in their
+  head. One running example for the whole page. Every moving record carries a real value from it as its label
   (`u-1307`, `3 rows`, `gp6kx6`), not a blank dot.
 - One relationship per scene, 2 to 8 steps (12 for a code or algorithm run). More means a second scene.
 - Grid placement (`col`, `row`) is the layout. Boxes are drawn one size, so peers line up by themselves. An
