@@ -1,0 +1,733 @@
+{
+  "kind": "algorithm",
+  "title": "How binary search finds 30 in a sorted list",
+  "summary": "Follow the search for 30 through a sorted list, pass by pass, with the code that runs at each step beside it.",
+  "example": "`binary_search([3, 8, 15, 21, 30, 42, 57], 30)`, traced by running the code",
+  "trace": {
+    "input": {
+      "items": [
+        3,
+        8,
+        15,
+        21,
+        30,
+        42,
+        57
+      ],
+      "target": 30
+    },
+    "inputNote": "Seven sorted numbers and the number to find.",
+    "output": 4,
+    "outputNote": "Index 4, from a real run of `binary_search()`. The run used three passes: probes at indexes 3, 5 and 4."
+  },
+  "sources": [
+    "https://docs.python.org/3/"
+  ],
+  "glossary": {
+    "sorted": "In ascending order, like `[3, 8, 15, 21, 30, 42, 57]`. Binary search depends on it: the value at the middle tells the search which side the target must be on.",
+    "index": "The position of an item in the list, counted from 0. In the example, index 4 holds 30.",
+    "floor division": "Division that drops the fraction, written `//` in Python. `(0 + 6) // 2` is 3, so the middle of seven cells is index 3."
+  },
+  "sections": [
+    {
+      "id": "the-idea",
+      "title": "The idea: throw away half the list each probe",
+      "blocks": [
+        {
+          "label": "What the idea is",
+          "lead": "Binary search checks the middle item of a {{sorted}} list and drops the half that cannot hold the target.",
+          "points": [
+            "In `[3, 8, 15, 21, 30, 42, 57]`, the middle {{index}} is 3, and the item there is 21.",
+            "21 is less than 30. The list is sorted, so every item at or left of index 3 is smaller than 30 too, and the search drops them."
+          ]
+        },
+        {
+          "label": "What it costs",
+          "lead": "Each probe halves the range still in play, so 7 items take at most 3 probes.",
+          "points": [
+            "A straight scan from index 0 can check all 7 items: up to 7 comparisons.",
+            "A list of 1,000,000 items needs at most 20 probes, since 2 to the 20th power is 1,048,576."
+          ],
+          "takeaway": "The list must be sorted, or the middle value says nothing about which side the target is on."
+        }
+      ],
+      "scene": {
+        "title": "Each probe halves the range",
+        "nodes": [
+          {
+            "id": "arr",
+            "label": "items",
+            "sub": "7 items, indexes 0 to 6",
+            "kind": "plain",
+            "col": 0,
+            "row": 0,
+            "cells": [
+              "3",
+              "8",
+              "15",
+              "21",
+              "30",
+              "42",
+              "57"
+            ]
+          }
+        ],
+        "edges": [],
+        "steps": [
+          {
+            "lead": "The whole list is in play: the target could be at any index, 0 to 6.",
+            "points": [
+              "Nothing is ruled out yet."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "window",
+                  "1": "window",
+                  "2": "window",
+                  "3": "window",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              }
+            },
+            "wire": {
+              "moving": "7 items, indexes 0 to 6",
+              "form": "a Python `list` of 7 `int`s",
+              "carriedBy": "the argument `items` passed to the call",
+              "payload": {
+                "items": [
+                  3,
+                  8,
+                  15,
+                  21,
+                  30,
+                  42,
+                  57
+                ],
+                "target": 30
+              }
+            }
+          },
+          {
+            "lead": "Index 3 holds 21, less than 30, so the left part goes.",
+            "points": [
+              "Indexes 0 to 2 are ruled out with it: all of them are smaller than 21."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "active",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              }
+            },
+            "wire": {
+              "moving": "one comparison: 21 < 30 is True",
+              "form": "a `bool`",
+              "carriedBy": "the `<` test in the code",
+              "payload": {
+                "middle index": 3,
+                "value": 21,
+                "target": 30
+              }
+            }
+          },
+          {
+            "lead": "The middle, index 5, holds 42, more than 30: indexes 5 and 6 go.",
+            "points": [
+              "Index 5 is still the probe: it is the one value checked this pass."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "window",
+                  "5": "active",
+                  "6": "off"
+                }
+              }
+            },
+            "wire": {
+              "moving": "one comparison: 42 > 30 is True",
+              "form": "a `bool`",
+              "carriedBy": "the `>` test in the code",
+              "payload": {
+                "middle index": 5,
+                "value": 42,
+                "target": 30
+              }
+            }
+          },
+          {
+            "lead": "Only index 4 is left, and it holds 30. The search is done.",
+            "points": [
+              "Two probes removed six of the seven cells."
+            ],
+            "takeaway": "Each probe throws away the half that cannot hold the target.",
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "good",
+                  "5": "off",
+                  "6": "off"
+                }
+              }
+            },
+            "wire": {
+              "moving": "nothing moves: the answer is the index 4",
+              "form": "one cell that matches the target",
+              "carriedBy": "the cell at index 4 of `items`",
+              "payload": {
+                "index": 4,
+                "items[4]": 30
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pass-one",
+      "title": "Pass 1: probe 21, so the left half goes",
+      "blocks": [
+        {
+          "label": "What the code does",
+          "lead": "Lines 5 to 11 hold one pass: `lo` and `hi` bound the range, and `mid` is the {{index}} probed.",
+          "points": [
+            "Line 5 sets `lo` to 0 and `hi` to 6, the last {{index}} of the list.",
+            "Line 7 computes `mid` with {{floor division}}, the `//` operator: (0 + 6) // 2 is 3."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "The test on line 8 compares the value at `mid` with the target, and line 10 picks the side.",
+          "points": [
+            "When the value is less than the target, line 11 moves `lo` past `mid`, so the left half is never searched again."
+          ],
+          "takeaway": "Each pass removes the half that cannot hold the target."
+        }
+      ],
+      "scene": {
+        "title": "Pass 1 on the code",
+        "nodes": [
+          {
+            "id": "arr",
+            "label": "items",
+            "sub": "7 items, indexes 0 to 6",
+            "kind": "plain",
+            "col": 0,
+            "row": 0,
+            "cells": [
+              "3",
+              "8",
+              "15",
+              "21",
+              "30",
+              "42",
+              "57"
+            ]
+          },
+          {
+            "id": "range",
+            "label": "lo and hi",
+            "sub": "lo 0, hi 6",
+            "kind": "state",
+            "col": 0,
+            "row": 1
+          }
+        ],
+        "edges": [],
+        "code": {
+          "from": "binary_search.py",
+          "lines": "4-14"
+        },
+        "steps": [
+          {
+            "lead": "Line 5 sets `lo` to 0 and `hi` to 6, the first and last index.",
+            "points": [
+              "Both bounds are included, so index 6 is still in play and the range holds 7 cells."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "window",
+                  "1": "window",
+                  "2": "window",
+                  "3": "window",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 0, hi 6"
+              }
+            },
+            "code": {
+              "lines": "5"
+            },
+            "wire": {
+              "moving": "two `int`s: 0 and 6",
+              "form": "two Python `int` variables",
+              "carriedBy": "the assignment on line 5",
+              "payload": {
+                "lo": 0,
+                "hi": 6
+              }
+            }
+          },
+          {
+            "lead": "Line 6 tests `lo <= hi`, which holds (0 and 6). Line 7 sets `mid`.",
+            "points": [
+              "(0 + 6) // 2 gives 3, so the probe is index 3, whose value is 21."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "window",
+                  "1": "window",
+                  "2": "window",
+                  "3": "active",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 0, hi 6, mid 3"
+              }
+            },
+            "code": {
+              "lines": "6-7"
+            },
+            "wire": {
+              "moving": "one `int`: mid is 3",
+              "form": "a Python `int`",
+              "carriedBy": "the assignment on line 7",
+              "payload": {
+                "lo": 0,
+                "hi": 6,
+                "mid": 3
+              }
+            }
+          },
+          {
+            "lead": "Line 8 compares `items[3]` with 30: 21 is not 30, so the test is False.",
+            "points": [
+              "The search does not stop here, and the loop goes on to line 10."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "window",
+                  "1": "window",
+                  "2": "window",
+                  "3": "active",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 0, hi 6, mid 3"
+              }
+            },
+            "code": {
+              "lines": "8"
+            },
+            "wire": {
+              "moving": "one comparison: 21 == 30",
+              "form": "a Python `bool`: False",
+              "carriedBy": "the `==` test on line 8",
+              "payload": {
+                "items[mid]": 21,
+                "target": 30,
+                "equal": false
+              }
+            }
+          },
+          {
+            "lead": "Line 10: 21 is less than 30, so line 11 sets `lo` to 4.",
+            "points": [
+              "Indexes 0 to 3 are ruled out for this search: `lo` only moves right from here."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "window",
+                  "5": "window",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 6"
+              }
+            },
+            "code": {
+              "lines": "10-11"
+            },
+            "wire": {
+              "moving": "`lo` changes from 0 to 4",
+              "form": "a Python `int`",
+              "carriedBy": "the assignment on line 11",
+              "payload": {
+                "lo": 4,
+                "hi": 6
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pass-two-three",
+      "title": "Passes 2 and 3: finding 30 at index 4",
+      "blocks": [
+        {
+          "label": "What the code does",
+          "lead": "The loop runs again with `lo` at 4, and the same lines pick a new probe on each pass.",
+          "points": [
+            "The second probe is {{index}} 5, with value 42. 42 is greater than 30, so line 13 sets `hi` to `mid - 1`, which is 4.",
+            "Now `lo` and `hi` are both 4, so the third probe is index 4."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "The search ends when line 9 returns, so the loop never has to test an empty range here.",
+          "points": [
+            "Three probes found 30. A straight scan from index 0 would have compared 5 items before reaching index 4."
+          ],
+          "takeaway": "Three comparisons found 30 where a scan from the front needed five."
+        }
+      ],
+      "scene": {
+        "title": "Passes 2 and 3 on the code",
+        "nodes": [
+          {
+            "id": "arr",
+            "label": "items",
+            "sub": "7 items, indexes 0 to 6",
+            "kind": "plain",
+            "col": 0,
+            "row": 0,
+            "cells": [
+              "3",
+              "8",
+              "15",
+              "21",
+              "30",
+              "42",
+              "57"
+            ]
+          },
+          {
+            "id": "range",
+            "label": "lo and hi",
+            "sub": "lo 4, hi 6",
+            "kind": "state",
+            "col": 0,
+            "row": 1
+          }
+        ],
+        "edges": [],
+        "code": {
+          "from": "binary_search.py",
+          "lines": "4-14"
+        },
+        "steps": [
+          {
+            "lead": "Line 6 holds again (4 is at most 6). Line 7 sets `mid` to 5.",
+            "points": [
+              "(4 + 6) // 2 is 5: the probe is index 5, whose value is 42."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "window",
+                  "5": "active",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 6, mid 5"
+              }
+            },
+            "code": {
+              "lines": "6-7"
+            },
+            "wire": {
+              "moving": "one `int`: mid is 5",
+              "form": "a Python `int`",
+              "carriedBy": "the assignment on line 7",
+              "payload": {
+                "lo": 4,
+                "hi": 6,
+                "mid": 5
+              }
+            }
+          },
+          {
+            "lead": "Lines 8 and 10 are both False: 42 is not 30 and not less.",
+            "points": [
+              "Both tests are False, so the `else` branch on line 12 runs and line 13 follows."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "window",
+                  "5": "active",
+                  "6": "window"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 6, mid 5"
+              }
+            },
+            "code": {
+              "lines": "8-10"
+            },
+            "wire": {
+              "moving": "two comparisons: 42 == 30 and 42 < 30",
+              "form": "two Python `bool`s, both False",
+              "carriedBy": "the tests on lines 8 and 10",
+              "payload": {
+                "items[mid]": 42,
+                "target": 30,
+                "equal": false,
+                "items[mid] < target": false
+              }
+            }
+          },
+          {
+            "lead": "Line 13 sets `hi` to `mid - 1`, which is 4. Indexes 5 and 6 are ruled out.",
+            "points": [
+              "The range is now `lo` 4 to `hi` 4: one cell left to check."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "window",
+                  "5": "off",
+                  "6": "off"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 4"
+              }
+            },
+            "code": {
+              "lines": "13"
+            },
+            "wire": {
+              "moving": "`hi` changes from 6 to 4",
+              "form": "a Python `int`",
+              "carriedBy": "the assignment on line 13",
+              "payload": {
+                "lo": 4,
+                "hi": 4
+              }
+            }
+          },
+          {
+            "lead": "Line 6: 4 is at most 4, so pass 3 runs. Line 7: `mid` is 4.",
+            "points": [
+              "(4 + 4) // 2 is 4: the probe is index 4, whose value is 30."
+            ],
+            "focus": [
+              "range"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "active",
+                  "5": "off",
+                  "6": "off"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 4, mid 4"
+              }
+            },
+            "code": {
+              "lines": "6-7"
+            },
+            "wire": {
+              "moving": "one `int`: mid is 4",
+              "form": "a Python `int`",
+              "carriedBy": "the assignment on line 7",
+              "payload": {
+                "lo": 4,
+                "hi": 4,
+                "mid": 4
+              }
+            }
+          },
+          {
+            "lead": "Line 8 finds `items[4]` equals 30, so the test is True.",
+            "points": [
+              "The matching cell is marked as found, and the search is over."
+            ],
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "good",
+                  "5": "off",
+                  "6": "off"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 4, mid 4"
+              }
+            },
+            "code": {
+              "lines": "8"
+            },
+            "wire": {
+              "moving": "one comparison: 30 == 30",
+              "form": "a Python `bool`: True",
+              "carriedBy": "the `==` test on line 8",
+              "payload": {
+                "items[mid]": 30,
+                "target": 30,
+                "equal": true
+              }
+            }
+          },
+          {
+            "lead": "Line 9 returns `mid`, so the function returns 4, the index of 30.",
+            "points": [
+              "The `return` leaves the function at once, so the `return -1` on line 14 never runs."
+            ],
+            "takeaway": "The list itself is never changed: only `lo` and `hi` moved.",
+            "focus": [
+              "arr"
+            ],
+            "set": {
+              "arr": {
+                "tint": {
+                  "0": "off",
+                  "1": "off",
+                  "2": "off",
+                  "3": "off",
+                  "4": "good",
+                  "5": "off",
+                  "6": "off"
+                }
+              },
+              "range": {
+                "sub": "lo 4, hi 4, mid 4"
+              }
+            },
+            "code": {
+              "lines": "9"
+            },
+            "wire": {
+              "moving": "the index 4, one `int`",
+              "form": "a Python `int` return value",
+              "carriedBy": "the `return` on line 9",
+              "payload": 4
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "Search the same list for 50 instead. Which `mid` values does the search compute, and what does it return?",
+      "a": "Indexes 3, 5 and 6. At index 6, 57 is greater than 50, so `hi` becomes 5, `lo` (6) passes `hi`, the loop ends and the function returns -1."
+    },
+    {
+      "q": "Someone changes line 7 to `mid = (lo + hi) / 2`. What happens on the first call?",
+      "a": "In Python 3, `/` gives a float such as 3.0, and `items[3.0]` raises `TypeError` on line 8, so the search stops before any comparison."
+    },
+    {
+      "q": "Line 11 is changed to `lo = mid`. Search `[3, 8]` for 8. What happens?",
+      "a": "`lo` stays at 0, `mid` is 0 again, and the same index is checked forever, because the range never shrinks."
+    }
+  ],
+  "references": [
+    {
+      "title": "Python: binary arithmetic operations, including `//`",
+      "url": "https://docs.python.org/3/reference/expressions.html#binary-arithmetic-operations"
+    },
+    {
+      "title": "bisect: the standard library's binary search",
+      "url": "https://docs.python.org/3/library/bisect.html"
+    }
+  ]
+}

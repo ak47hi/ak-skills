@@ -1,0 +1,164 @@
+{
+  "kind": "code-walkthrough",
+  "title": "How `shorten()` turns a long link into a short one",
+  "summary": "Follow one messy link through four functions and see the exact value each one hands to the next.",
+  "example": "`shorten(\"  HTTPS://Example.COM/Docs?page=2#intro \")`, traced by running the code",
+  "trace": {
+    "input": { "url": "  HTTPS://Example.COM/Docs?page=2#intro " },
+    "inputNote": "A pasted link, with spaces, capitals and a `#intro` on the end.",
+    "output": { "short": "https://sho.rt/gp6kx6", "target": "https://example.com/Docs?page=2", "created": true },
+    "outputNote": "Values from a real run with `scripts/trace_py.py`, not written by hand."
+  },
+  "sources": ["https://docs.python.org/3/"],
+  "glossary": {
+    "hash": "A function that turns any text into a fixed-size number. The same link always gives the same number, so the same short code.",
+    "fragment": "The part of a link after `#`, such as `#intro`. The browser keeps it to itself and never sends it to the server.",
+    "collision": "Two different links that end up with the same short code. `save()` refuses the second one instead of pointing the code somewhere new."
+  },
+  "sections": [
+    {
+      "id": "one-link",
+      "title": "One link through `shorten()`",
+      "blocks": [
+        {
+          "label": "What it does",
+          "lead": "`shorten()` calls three helpers in a row and returns a dictionary.",
+          "points": [
+            "`normalize()` cleans the link, `make_code()` turns it into six letters, and `save()` writes the pair to `STORE`.",
+            "Each helper gets the previous one's result, so a wrong value early shows up in every later step."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "Two spellings of one page get one code, because the code comes from a {{hash}} of the cleaned link.",
+          "points": [
+            "`Example.COM` and `example.com` reach the same page, so cleaning first saves a second entry in `STORE`.",
+            "The path `/Docs` keeps its capital: servers may treat `/Docs` and `/docs` as two pages."
+          ],
+          "takeaway": "Clean first, then hash: the order decides which links share a code."
+        }
+      ],
+      "scene": {
+        "title": "One link, four functions",
+        "nodes": [
+          { "id": "caller", "label": "Your code", "sub": "caller", "kind": "actor", "col": 0, "row": 1 },
+          { "id": "shorten", "label": "shorten()", "sub": "line 36", "kind": "service", "col": 1, "row": 1 },
+          { "id": "normalize", "label": "normalize()", "sub": "line 9", "kind": "service", "col": 2, "row": 0 },
+          { "id": "make_code", "label": "make_code()", "sub": "line 18", "kind": "service", "col": 2, "row": 1 },
+          { "id": "save", "label": "save()", "sub": "line 28", "kind": "service", "col": 2, "row": 2 },
+          { "id": "store", "label": "STORE", "sub": "dict in memory", "kind": "store", "col": 2, "row": 3 }
+        ],
+        "edges": [
+          { "from": "caller", "to": "shorten" },
+          { "from": "shorten", "to": "normalize" },
+          { "from": "shorten", "to": "make_code" },
+          { "from": "shorten", "to": "save" },
+          { "from": "save", "to": "store" }
+        ],
+        "code": { "from": "shortener.py", "lines": "1-40" },
+        "steps": [
+          {
+            "lead": "Your code calls `shorten()` with the link exactly as it was pasted.",
+            "points": ["The text still has two spaces, capitals in the host, and `#intro` on the end."],
+            "focus": ["caller", "shorten"],
+            "move": [{ "from": "caller", "to": "shorten", "label": "raw link" }],
+            "code": { "lines": "36" },
+            "wire": {
+              "from": "caller", "to": "shorten",
+              "moving": "one string, 40 characters",
+              "form": "a Python `str` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": { "url": "  HTTPS://Example.COM/Docs?page=2#intro ", "base": "https://sho.rt/" }
+            }
+          },
+          {
+            "lead": "`normalize()` trims the text and lowercases the scheme and host.",
+            "points": [
+              "`urlsplit()` cuts the link into parts: scheme, host, path, query and {{fragment}}.",
+              "It rebuilds the link with an empty fragment, so `#intro` is dropped: the server never sees it anyway.",
+              "A scheme other than `http` or `https` raises `ValueError` here, before anything is saved."
+            ],
+            "focus": ["normalize"],
+            "move": [{ "from": "normalize", "to": "shorten", "label": "clean link", "reply": true }],
+            "code": { "lines": "9-15" },
+            "wire": {
+              "from": "normalize", "to": "shorten", "back": false,
+              "moving": "the cleaned link, 31 characters",
+              "form": "a `str` return value",
+              "carriedBy": "the `return` on line 15",
+              "payload": "https://example.com/Docs?page=2",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "`make_code()` turns the clean link into six letters.",
+            "points": [
+              "SHA-256 is the {{hash}}: its first 8 bytes become one 64-bit number.",
+              "Each loop divides by 32 and keeps the remainder as one letter of `ALPHABET`: 6 gives `g`, then 13 gives `p`."
+            ],
+            "focus": ["make_code"],
+            "move": [{ "from": "make_code", "to": "shorten", "label": "gp6kx6", "reply": true }],
+            "code": { "lines": "18-25" },
+            "wire": {
+              "from": "make_code", "to": "shorten",
+              "moving": "a six-letter code",
+              "form": "bytes, then an `int`, then a `str`",
+              "carriedBy": "the `return` on line 25",
+              "payload": {
+                "first 8 bytes": "61daa6b5395571a6",
+                "as a number": 7051131463883125158,
+                "remainders": [6, 13, "..."],
+                "code": "gp6kx6"
+              }
+            }
+          },
+          {
+            "lead": "`save()` checks the code is free, then writes the pair to `STORE`.",
+            "points": [
+              "If `gp6kx6` already pointed at a different link, that is a {{collision}} and `save()` raises `KeyError`.",
+              "Here the code is new, so `new` is `True`."
+            ],
+            "focus": ["save", "store"],
+            "move": [
+              { "from": "shorten", "to": "save", "label": "gp6kx6 + link" },
+              { "from": "save", "to": "store", "label": "gp6kx6" }
+            ],
+            "set": { "store": { "sub": "1 entry: gp6kx6" } },
+            "code": { "lines": "28-33" },
+            "wire": {
+              "from": "save", "to": "store",
+              "moving": "one key and one value",
+              "form": "a dictionary entry in this process's memory",
+              "carriedBy": "the assignment `STORE[code] = url`",
+              "payload": { "STORE": { "gp6kx6": "https://example.com/Docs?page=2" } }
+            }
+          },
+          {
+            "lead": "`shorten()` joins the base and the code and returns the answer.",
+            "points": ["The answer says `created: true`; the same link a second time gives the same code with `created: false`."],
+            "takeaway": "Every value on this page came from one real run of the code.",
+            "focus": ["shorten", "caller"],
+            "move": [{ "from": "shorten", "to": "caller", "label": "sho.rt/gp6kx6", "reply": true }],
+            "code": { "lines": "36-40" },
+            "wire": {
+              "from": "shorten", "to": "caller",
+              "moving": "the final answer",
+              "form": "a `dict` with three keys",
+              "carriedBy": "the `return` on line 40",
+              "payload": { "short": "https://sho.rt/gp6kx6", "target": "https://example.com/Docs?page=2", "created": true }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "q": "Someone shortens `https://example.com/docs?page=2` (small d). Do they get `gp6kx6`?", "a": "No. `normalize()` keeps the path as written, so `/docs` and `/Docs` hash to different numbers and get different codes." },
+    { "q": "A user pastes `ftp://example.com/file`. Which line stops it, and is anything written to `STORE`?", "a": "Line 12 raises `ValueError` inside `normalize()`. `save()` never runs, so `STORE` is unchanged." },
+    { "q": "You change `length=6` to `length=4`. What becomes more likely, and which function notices?", "a": "Collisions: 32^4 is about a million codes instead of about a billion. `save()` notices and raises `KeyError`." }
+  ],
+  "references": [
+    { "title": "urllib.parse: urlsplit and urlunsplit", "url": "https://docs.python.org/3/library/urllib.parse.html#urllib.parse.urlsplit" },
+    { "title": "hashlib: SHA-256", "url": "https://docs.python.org/3/library/hashlib.html" }
+  ]
+}

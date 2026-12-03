@@ -1,0 +1,173 @@
+{
+  "kind": "topic",
+  "title": "HTTP caching: how a browser reuses a response",
+  "summary": "See why the second load of a page sends no request at all, and why the third sends one that comes back almost empty.",
+  "example": "a browser loading `app.js` (48 KB) from `shop.example`, three times in ten minutes",
+  "sources": ["https://developer.mozilla.org/en-US/docs/Web/HTTP/", "https://www.rfc-editor.org/rfc/rfc9111"],
+  "glossary": {
+    "fresh": "A stored response younger than its `max-age`. The browser uses it without asking the server: `app.js` stays fresh for 300 seconds.",
+    "revalidation": "Asking the server whether a stale stored copy is still right, instead of downloading it again. The answer is either the new file or a short 304.",
+    "ETag": "A label the server gives one version of a file, such as `\"v42\"`. If the file changes, the label changes."
+  },
+  "sections": [
+    {
+      "id": "fresh-copy",
+      "title": "A fresh copy: the second load sends nothing",
+      "blocks": [
+        {
+          "label": "What you see",
+          "lead": "The first load of `app.js` takes, say, 180 ms; the second takes 2 ms.",
+          "points": [
+            "The network panel shows the second one as `(disk cache)` and no request reaches the server.",
+            "The server allowed this with one header on the first response: `Cache-Control: max-age=300`."
+          ]
+        },
+        {
+          "label": "What it costs",
+          "lead": "For 300 seconds the browser uses its copy even if the file changed on the server.",
+          "points": [
+            "A deploy in that window reaches this user up to 5 minutes late.",
+            "Adding a version to the file name, such as `app.v43.js`, sidesteps it: a new name is a new cache entry."
+          ],
+          "takeaway": "`max-age` trades freshness for speed: no request at all while the copy is {{fresh}}."
+        }
+      ],
+      "scene": {
+        "title": "Load, store, reuse",
+        "nodes": [
+          { "id": "tab", "label": "Browser tab", "sub": "page needs app.js", "kind": "actor", "col": 0, "row": 0 },
+          { "id": "cache", "label": "HTTP cache", "sub": "empty", "kind": "store", "col": 1, "row": 0 },
+          { "id": "server", "label": "shop.example", "sub": "web server", "kind": "external", "col": 2, "row": 0 }
+        ],
+        "edges": [
+          { "from": "tab", "to": "cache" },
+          { "from": "cache", "to": "server", "label": "HTTPS" }
+        ],
+        "steps": [
+          {
+            "lead": "The page asks for `app.js`; the cache has nothing, so the request goes out.",
+            "focus": ["cache", "server"],
+            "move": [{ "from": "cache", "to": "server", "label": "GET /app.js" }],
+            "wire": {
+              "from": "cache", "to": "server",
+              "moving": "one request, about 400 bytes",
+              "form": "HTTP request headers",
+              "carriedBy": "HTTPS over one TCP connection",
+              "payload": "GET /app.js HTTP/1.1\nHost: shop.example\nAccept: */*",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "The server answers with the file and a `max-age` of 300 seconds.",
+            "points": ["The browser stores the body and the headers together, and starts counting the copy's age from 0."],
+            "focus": ["cache"],
+            "move": [{ "from": "server", "to": "cache", "label": "200, 48 KB", "reply": true }],
+            "set": { "cache": { "sub": "app.js, age 0 s" } },
+            "wire": {
+              "from": "server", "to": "cache",
+              "moving": "the file, 48 KB, plus headers",
+              "form": "an HTTP response",
+              "carriedBy": "HTTPS over the same connection",
+              "payload": "HTTP/1.1 200 OK\nCache-Control: max-age=300\nETag: \"v42\"\nContent-Length: 49152",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "Two minutes later the page needs `app.js` again, and the stored copy is still {{fresh}}.",
+            "points": ["Age 120 s is under 300 s, so the cache answers by itself: nothing goes to the server."],
+            "focus": ["tab", "cache"],
+            "move": [{ "from": "cache", "to": "tab", "label": "app.js, 2 ms", "reply": true }],
+            "set": { "cache": { "sub": "app.js, age 120 s" } },
+            "dim": ["server"],
+            "wire": {
+              "from": "cache", "to": "tab",
+              "moving": "the stored file, 48 KB",
+              "form": "bytes read from disk",
+              "carriedBy": "the browser's own cache, no network",
+              "payload": { "age": 120, "max-age": 300, "fresh": true, "requests sent": 0 }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "revalidation",
+      "title": "A stale copy: revalidation with an ETag",
+      "blocks": [
+        {
+          "lead": "After 300 seconds the copy is stale, but it is not thrown away: the browser asks if it changed.",
+          "points": [
+            "It sends the copy's {{ETag}} in `If-None-Match`, and the server compares it with the current version.",
+            "A match returns `304 Not Modified` with no body, so this {{revalidation}} moves about 300 bytes instead of 48 KB."
+          ],
+          "takeaway": "Stale does not mean downloaded again: an unchanged file costs one round trip and no body.",
+          "source": { "title": "MDN: HTTP caching", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching" }
+        }
+      ],
+      "scene": {
+        "title": "Ask, then reuse",
+        "nodes": [
+          { "id": "tab", "label": "Browser tab", "sub": "page needs app.js", "kind": "actor", "col": 0, "row": 0 },
+          { "id": "cache", "label": "HTTP cache", "sub": "app.js, age 420 s", "kind": "store", "col": 1, "row": 0 },
+          { "id": "server", "label": "shop.example", "sub": "web server", "kind": "external", "col": 2, "row": 0 }
+        ],
+        "edges": [
+          { "from": "tab", "to": "cache" },
+          { "from": "cache", "to": "server", "label": "HTTPS" }
+        ],
+        "steps": [
+          {
+            "lead": "At 420 seconds the copy is past `max-age`, so the cache asks the server.",
+            "points": ["The request carries the stored {{ETag}}: the server can say \"same\" without sending the file."],
+            "focus": ["cache"],
+            "move": [{ "from": "cache", "to": "server", "label": "If-None-Match" }],
+            "wire": {
+              "from": "cache", "to": "server",
+              "moving": "one conditional request",
+              "form": "HTTP request headers",
+              "carriedBy": "HTTPS",
+              "payload": "GET /app.js HTTP/1.1\nHost: shop.example\nIf-None-Match: \"v42\"",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "The file has not changed, so the server answers `304` with no body.",
+            "points": ["This {{revalidation}} costs one round trip; the cache resets the copy's age to 0."],
+            "focus": ["server", "cache"],
+            "move": [{ "from": "server", "to": "cache", "label": "304, 0 bytes", "reply": true }],
+            "set": { "cache": { "sub": "app.js, age 0 s" } },
+            "wire": {
+              "from": "server", "to": "cache",
+              "moving": "headers only, no body",
+              "form": "an HTTP response",
+              "carriedBy": "HTTPS",
+              "payload": "HTTP/1.1 304 Not Modified\nCache-Control: max-age=300\nETag: \"v42\"",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "The page gets the stored 48 KB, after one short round trip.",
+            "focus": ["tab"],
+            "move": [{ "from": "cache", "to": "tab", "label": "app.js, 48 KB", "reply": true }],
+            "wire": {
+              "from": "cache", "to": "tab",
+              "moving": "the stored file",
+              "form": "bytes read from disk",
+              "carriedBy": "the browser's own cache",
+              "payload": { "bytes downloaded": 0, "round trips": 1, "served from": "disk cache" }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    { "q": "You deploy a fix to `app.js` and a user reloads 1 minute after their first visit. Do they get the fix?", "a": "No. Their copy is 60 s old and `max-age` is 300, so the browser does not ask the server. A versioned file name would have reached them." },
+    { "q": "The server sends `max-age=300` but no `ETag` or `Last-Modified`. What happens at second 420?", "a": "The browser cannot ask \"did it change?\", so it downloads the full 48 KB again." },
+    { "q": "Which costs less for a file that changes once a month: `max-age=60` with an ETag, or `max-age=86400`?", "a": "`max-age=86400` sends no request for a day, but a change can take a day to arrive. `max-age=60` pays one 304 round trip a minute and picks up changes within a minute." }
+  ],
+  "references": [
+    { "title": "MDN: HTTP caching", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching" },
+    { "title": "RFC 9111: HTTP Caching, section 4.3 Validation", "url": "https://www.rfc-editor.org/rfc/rfc9111#section-4.3" }
+  ]
+}

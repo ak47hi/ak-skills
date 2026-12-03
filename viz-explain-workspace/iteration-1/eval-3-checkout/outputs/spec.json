@@ -1,0 +1,656 @@
+{
+  "kind": "system-flow",
+  "title": "Clicking Pay: one order from browser to email",
+  "summary": "See why the shop writes the order before it charges, and why a provider timeout means retrying with the same key rather than marking the order failed.",
+  "example": "a shopper pays 84.50 EUR for cart `cart_9Q2K` (2 items); every value is made up",
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc9110",
+    "https://docs.stripe.com/api/idempotent_requests"
+  ],
+  "glossary": {
+    "idempotency key": "A label the browser makes once per cart, such as `pay-4c1e-77`, and sends again on every retry. Many providers, such as Stripe, return the first result for a key they have seen, so a repeat cannot charge the card twice.",
+    "pending": "The order's status before the payment is confirmed. The `orders` row for `ord_7F3Q` stays `pending` until the provider says the charge succeeded.",
+    "timeout": "The longest time the API waits for the provider, here 10 seconds. A timeout means no answer came back in time; it does not mean the charge failed."
+  },
+  "sections": [
+    {
+      "id": "one-pay-request",
+      "title": "One click, one request: from Pay to the confirmation",
+      "blocks": [
+        {
+          "label": "What the browser sends",
+          "lead": "The browser sends the cart and an {{idempotency key}} to the shop API, then waits for one answer.",
+          "points": [
+            "The request is `POST /api/orders/pay`. Its first hop starts a payment; nothing is charged by that hop alone.",
+            "The key is created once per cart, so every retry of this click carries the same value."
+          ]
+        },
+        {
+          "label": "Why save first",
+          "lead": "The API writes the order as {{pending}} before it charges, so a crash after the charge leaves a record.",
+          "points": [
+            "Without that row, a charge that succeeds and then loses its reply leaves money taken and no order to show for it."
+          ],
+          "takeaway": "Write the order first, then charge, and mark it paid only when the provider says the charge succeeded."
+        }
+      ],
+      "scene": {
+        "title": "Pay, charge, confirm",
+        "nodes": [
+          {
+            "id": "browser",
+            "label": "Browser tab",
+            "sub": "checkout page",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "api",
+            "label": "shop-api",
+            "sub": "one service",
+            "kind": "service",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "psp",
+            "label": "Payment provider",
+            "sub": "external service",
+            "kind": "external",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "orders",
+            "label": "Orders DB",
+            "sub": "table orders",
+            "kind": "store",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "mail",
+            "label": "Email queue",
+            "sub": "0 jobs waiting",
+            "kind": "queue",
+            "col": 2,
+            "row": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": "browser",
+            "to": "api",
+            "label": "POST /pay"
+          },
+          {
+            "from": "api",
+            "to": "psp",
+            "label": "charge",
+            "both": true
+          },
+          {
+            "from": "api",
+            "to": "orders",
+            "label": "SQL"
+          },
+          {
+            "from": "api",
+            "to": "mail",
+            "label": "enqueue"
+          }
+        ],
+        "steps": [
+          {
+            "lead": "The browser posts the cart and its idempotency key to `shop-api`.",
+            "points": [
+              "Nothing is charged yet: this request only asks the API to start a payment for `cart_9Q2K`."
+            ],
+            "focus": [
+              "browser",
+              "api"
+            ],
+            "move": [
+              {
+                "from": "browser",
+                "to": "api",
+                "label": "POST /pay"
+              }
+            ],
+            "wire": {
+              "from": "browser",
+              "to": "api",
+              "moving": "one HTTP request, about 620 bytes",
+              "form": "JSON text in an HTTP request body",
+              "carriedBy": "HTTPS over one TCP connection",
+              "payload": {
+                "cart": "cart_9Q2K",
+                "items": 2,
+                "total_cents": 8450,
+                "currency": "EUR",
+                "idempotency_key": "pay-4c1e-77"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API writes the order as `pending` before it calls the provider.",
+            "points": [
+              "The database confirms the insert before the API moves on, so the order exists even if the next call fails."
+            ],
+            "focus": [
+              "api",
+              "orders"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "orders",
+                "label": "INSERT ord_7F3Q"
+              }
+            ],
+            "set": {
+              "orders": {
+                "sub": "1 row, pending"
+              }
+            },
+            "wire": {
+              "from": "api",
+              "to": "orders",
+              "moving": "1 row with 4 fields",
+              "form": "an SQL statement",
+              "carriedBy": "Postgres wire protocol over TCP",
+              "payload": "INSERT INTO orders (id, cart, total_cents, status)\nVALUES ('ord_7F3Q', 'cart_9Q2K', 8450, 'pending');",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API asks the provider to charge 84.50 EUR, with the same key.",
+            "points": [
+              "The provider gets the amount in cents, so 8450 is never rounded by the browser or the API."
+            ],
+            "focus": [
+              "api",
+              "psp"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "psp",
+                "label": "charge 8450 EUR"
+              }
+            ],
+            "wire": {
+              "from": "api",
+              "to": "psp",
+              "moving": "one HTTPS request, about 540 bytes",
+              "form": "JSON text in an HTTP request body",
+              "carriedBy": "HTTPS POST over a pooled TCP connection",
+              "payload": {
+                "amount": 8450,
+                "currency": "EUR",
+                "payment_method": "pm_example_card",
+                "idempotency_key": "pay-4c1e-77"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The provider approves the charge and returns its own id, `ch_3Lx8Qe`.",
+            "focus": [
+              "psp",
+              "api"
+            ],
+            "move": [
+              {
+                "from": "psp",
+                "to": "api",
+                "label": "ch_3Lx8Qe",
+                "reply": true
+              }
+            ],
+            "wire": {
+              "from": "psp",
+              "to": "api",
+              "moving": "one HTTPS response, about 380 bytes",
+              "form": "JSON text in an HTTP response body",
+              "carriedBy": "HTTPS, on the same connection",
+              "payload": {
+                "id": "ch_3Lx8Qe",
+                "status": "succeeded",
+                "amount": 8450,
+                "currency": "EUR"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API marks the order `paid` and stores the provider's charge id on it.",
+            "focus": [
+              "api",
+              "orders"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "orders",
+                "label": "UPDATE paid"
+              }
+            ],
+            "set": {
+              "orders": {
+                "sub": "1 row, paid",
+                "status": "done"
+              }
+            },
+            "wire": {
+              "from": "api",
+              "to": "orders",
+              "moving": "1 row updated",
+              "form": "an SQL statement",
+              "carriedBy": "Postgres wire protocol over TCP",
+              "payload": "UPDATE orders SET status = 'paid',\n  charge_id = 'ch_3Lx8Qe'\nWHERE id = 'ord_7F3Q';",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API queues one confirmation email for a worker to send later.",
+            "points": [
+              "Sending mail is slow and can fail, so the queue holds the job and the reply to the browser does not wait for it."
+            ],
+            "focus": [
+              "api",
+              "mail"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "mail",
+                "label": "job ord_7F3Q"
+              }
+            ],
+            "set": {
+              "mail": {
+                "sub": "1 job waiting"
+              }
+            },
+            "wire": {
+              "from": "api",
+              "to": "mail",
+              "moving": "one message, about 180 bytes",
+              "form": "JSON message on the queue",
+              "carriedBy": "queue client, one publish",
+              "payload": {
+                "job": "order_confirmation",
+                "order_id": "ord_7F3Q",
+                "customer_ref": "cust_1187"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API answers the browser with the order id, and the confirmation page opens.",
+            "focus": [
+              "browser",
+              "api"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "browser",
+                "label": "200, ord_7F3Q",
+                "reply": true
+              }
+            ],
+            "wire": {
+              "from": "api",
+              "to": "browser",
+              "moving": "one HTTP response, about 240 bytes",
+              "form": "JSON text in an HTTP response body",
+              "carriedBy": "HTTPS, on the same connection",
+              "payload": {
+                "order_id": "ord_7F3Q",
+                "status": "paid"
+              },
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "payment-timeout",
+      "title": "Timeout at the provider: the charge may have happened",
+      "blocks": [
+        {
+          "label": "What the API knows",
+          "lead": "When the provider misses the {{timeout}}, the API cannot tell whether the card was charged.",
+          "points": [
+            "In this example the API waits 10 seconds for the provider; that value is made up, not read from a real config file.",
+            "A timeout is not a decline: the provider may have charged the card and lost the reply, or never got the request at all."
+          ]
+        },
+        {
+          "label": "What the retry does",
+          "lead": "The API retries with the same {{idempotency key}}, so the provider can match the retry to the first charge.",
+          "points": [
+            "A key the provider has seen returns the first result, so the card is charged once whichever attempt went through.",
+            "Only a clear answer from the provider moves the order out of {{pending}}; a timeout leaves it as it is."
+          ],
+          "takeaway": "Retry with the same key, never a new one: a new key can charge the card a second time for the same cart.",
+          "source": {
+            "title": "Stripe: idempotent requests",
+            "url": "https://docs.stripe.com/api/idempotent_requests"
+          }
+        }
+      ],
+      "scene": {
+        "title": "Timeout, then retry with the same key",
+        "nodes": [
+          {
+            "id": "browser",
+            "label": "Browser tab",
+            "sub": "checkout page",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "api",
+            "label": "shop-api",
+            "sub": "waiting, 10 s",
+            "kind": "service",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "psp",
+            "label": "Payment provider",
+            "sub": "external service",
+            "kind": "external",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "orders",
+            "label": "Orders DB",
+            "sub": "1 row, pending",
+            "kind": "store",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "mail",
+            "label": "Email queue",
+            "sub": "0 jobs waiting",
+            "kind": "queue",
+            "col": 2,
+            "row": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": "browser",
+            "to": "api",
+            "label": "POST /pay"
+          },
+          {
+            "from": "api",
+            "to": "psp",
+            "label": "charge",
+            "both": true
+          },
+          {
+            "from": "api",
+            "to": "orders",
+            "label": "SQL"
+          },
+          {
+            "from": "api",
+            "to": "mail",
+            "label": "enqueue"
+          }
+        ],
+        "steps": [
+          {
+            "lead": "The API sends the charge with key `pay-4c1e-77`, and starts its 10 second wait.",
+            "focus": [
+              "api",
+              "psp"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "psp",
+                "label": "charge 8450 EUR"
+              }
+            ],
+            "wire": {
+              "from": "api",
+              "to": "psp",
+              "moving": "one HTTPS request, about 540 bytes",
+              "form": "JSON text in an HTTP request body",
+              "carriedBy": "HTTPS POST over a pooled TCP connection",
+              "payload": {
+                "amount": 8450,
+                "currency": "EUR",
+                "payment_method": "pm_example_card",
+                "idempotency_key": "pay-4c1e-77"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "No answer arrives within 10 seconds, so the API's wait ends with a timeout.",
+            "points": [
+              "The API now holds no charge id, so it does not know whether the card was charged."
+            ],
+            "focus": [
+              "api"
+            ],
+            "move": [
+              {
+                "from": "psp",
+                "to": "api",
+                "label": "no reply",
+                "failed": true
+              }
+            ],
+            "set": {
+              "api": {
+                "sub": "timed out"
+              }
+            },
+            "wire": {
+              "from": "psp",
+              "to": "api",
+              "moving": "nothing: the wait ends",
+              "form": "an error raised in the API's code",
+              "carriedBy": "the HTTP client's read timeout",
+              "payload": {
+                "error": "read timeout",
+                "waited_s": 10,
+                "outcome": "unknown"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The order stays `pending`: the API does not mark it failed and queues no email.",
+            "points": [
+              "Marking it failed would tell the customer no money moved, which may be false if the first charge went through."
+            ],
+            "focus": [
+              "orders",
+              "mail"
+            ],
+            "dim": [
+              "browser",
+              "psp"
+            ],
+            "wire": {
+              "moving": "nothing moves; the row and the queue stay as they are",
+              "form": "a row with status 'pending', and an empty queue",
+              "carriedBy": "none: no call is made",
+              "payload": "orders: ord_7F3Q, status = 'pending'\nmail queue: 0 jobs",
+              "lang": "text",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API retries the charge with the same key, so the provider can match it.",
+            "points": [
+              "If the first charge went through, the provider returns that result; if not, it charges once now."
+            ],
+            "focus": [
+              "api",
+              "psp"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "psp",
+                "label": "retry, same key"
+              }
+            ],
+            "wire": {
+              "from": "api",
+              "to": "psp",
+              "moving": "one HTTPS request, about 540 bytes",
+              "form": "JSON text in an HTTP request body",
+              "carriedBy": "HTTPS POST, a new connection",
+              "payload": {
+                "amount": 8450,
+                "currency": "EUR",
+                "payment_method": "pm_example_card",
+                "idempotency_key": "pay-4c1e-77"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "This time the provider answers with the first charge id, `ch_3Lx8Qe`, charged once.",
+            "focus": [
+              "psp",
+              "api"
+            ],
+            "move": [
+              {
+                "from": "psp",
+                "to": "api",
+                "label": "same charge",
+                "reply": true
+              }
+            ],
+            "set": {
+              "api": {
+                "sub": "charge confirmed"
+              }
+            },
+            "wire": {
+              "from": "psp",
+              "to": "api",
+              "moving": "one HTTPS response, about 380 bytes",
+              "form": "JSON text in an HTTP response body",
+              "carriedBy": "HTTPS, on the same connection",
+              "payload": {
+                "id": "ch_3Lx8Qe",
+                "status": "succeeded",
+                "amount": 8450,
+                "currency": "EUR"
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The API marks the order `paid` with that charge id.",
+            "focus": [
+              "api",
+              "orders"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "orders",
+                "label": "UPDATE paid"
+              }
+            ],
+            "set": {
+              "orders": {
+                "sub": "1 row, paid",
+                "status": "done"
+              }
+            },
+            "wire": {
+              "from": "api",
+              "to": "orders",
+              "moving": "1 row updated",
+              "form": "an SQL statement",
+              "carriedBy": "Postgres wire protocol over TCP",
+              "payload": "UPDATE orders SET status = 'paid',\n  charge_id = 'ch_3Lx8Qe'\nWHERE id = 'ord_7F3Q';",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "The confirmation email is queued only now, after the order is paid.",
+            "focus": [
+              "api",
+              "mail"
+            ],
+            "move": [
+              {
+                "from": "api",
+                "to": "mail",
+                "label": "job ord_7F3Q"
+              }
+            ],
+            "set": {
+              "mail": {
+                "sub": "1 job waiting"
+              }
+            },
+            "wire": {
+              "from": "api",
+              "to": "mail",
+              "moving": "one message, about 180 bytes",
+              "form": "JSON message on the queue",
+              "carriedBy": "queue client, one publish",
+              "payload": {
+                "job": "order_confirmation",
+                "order_id": "ord_7F3Q",
+                "customer_ref": "cust_1187"
+              },
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "The retry also times out. What status should `ord_7F3Q` show, and what must the API not do next?",
+      "a": "It stays `pending`. The API must not mark it failed or send the charge again under a new key; a later check with the provider, using the same key, settles it."
+    },
+    {
+      "q": "A shopper clicks Pay twice before the page responds. Which value should the two requests share, and why?",
+      "a": "The same idempotency key, because the page makes one key per cart. The API can then match both clicks to one charge instead of charging the card twice."
+    }
+  ],
+  "references": [
+    {
+      "title": "RFC 9110: HTTP semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "note": "POST is not an idempotent method, so a retried POST can repeat its effect unless the API adds a key."
+    },
+    {
+      "title": "Stripe: idempotent requests",
+      "url": "https://docs.stripe.com/api/idempotent_requests",
+      "note": "How a provider returns the first result for a repeated key."
+    }
+  ]
+}

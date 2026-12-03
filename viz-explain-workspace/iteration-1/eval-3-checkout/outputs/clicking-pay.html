@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clicking Pay: one order from browser to email</title>
+<meta name="generator" content="viz-explain">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* viz-explain runtime. One file, no build step to view it, works offline (fonts fall back to the system's). */
+:root {
+  --sans: Barlow, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Code panels are always Tokyonight moon. */
+  --code-bg: #222436; --code-fg: #c8d3f5; --code-gutter: #636da6; --code-sel: #2d3f76; --code-line: #2f334d;
+  --code-head: #1e2030; --code-border: #3b4261;
+  --t-comment: #7a88cf; --t-string: #c3e88d; --t-number: #ff966c; --t-keyword: #c099ff; --t-func: #82aaff;
+  --t-prop: #4fd6be; --t-type: #65bcff; --t-op: #89ddff; --t-const: #ff966c; --t-punct: #b4c2f0;
+  --radius: 6px; --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+:root, [data-theme="dark"] {
+  --bg: #0B1118; --surface: #121A23; --raised: #1A2430; --line: #2C3948; --grid: #17212C;
+  --text: #E3E9F0; --dim: #94A3B5; --accent: #A8C7FA;
+  --box: #2B3848; --box-line: #5A6B80; --focus: #3D6CB4; --on-focus: #FFFFFF;
+  --record: #F2B544; --barrier: #3DD6E0; --state: #A98BFF; --fail: #FF7361; --ok: #5FD38D;
+  --k-service: #1F3550; --k-service-line: #5B9BEA; --k-store: #173A2A; --k-store-line: #4FBF83;
+  --k-queue: #3D3014; --k-queue-line: #E0A63A; --k-state: #2D2550; --k-state-line: #9C84F5;
+  --k-actor: #2A2F38; --k-actor-line: #A3AFBF; --k-external: #232B36; --k-external-line: #7D8DA3;
+  --token-ink: #111827; --record-text: #F2B544; --barrier-text: #3DD6E0;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #ECEFF3; --surface: #F7F9FB; --raised: #FFFFFF; --line: #C5CED9; --grid: #DAE0E7;
+  --text: #141D29; --dim: #4E5C6C; --accent: #1D55B8;
+  --box: #D8E0EA; --box-line: #76849A; --focus: #2F63C2; --on-focus: #FFFFFF;
+  --record: #B06F00; --barrier: #087F8C; --state: #6447D6; --fail: #C8402F; --ok: #1E8A52;
+  --k-service: #DCE9FB; --k-service-line: #2F6FC4; --k-store: #DDF3E6; --k-store-line: #23854F;
+  --k-queue: #FBEBCB; --k-queue-line: #A86A00; --k-state: #E9E3FD; --k-state-line: #6447D6;
+  --k-actor: #E4E8EE; --k-actor-line: #5E6C7E; --k-external: #EEF1F5; --k-external-line: #76849A;
+  --token-ink: #FFFFFF; --record-text: #8A5600; --barrier-text: #066A75;
+} }
+[data-theme="light"] {
+  --bg: #ECEFF3; --surface: #F7F9FB; --raised: #FFFFFF; --line: #C5CED9; --grid: #DAE0E7;
+  --text: #141D29; --dim: #4E5C6C; --accent: #1D55B8;
+  --box: #D8E0EA; --box-line: #76849A; --focus: #2F63C2; --on-focus: #FFFFFF;
+  --record: #B06F00; --barrier: #087F8C; --state: #6447D6; --fail: #C8402F; --ok: #1E8A52;
+  --k-service: #DCE9FB; --k-service-line: #2F6FC4; --k-store: #DDF3E6; --k-store-line: #23854F;
+  --k-queue: #FBEBCB; --k-queue-line: #A86A00; --k-state: #E9E3FD; --k-state-line: #6447D6;
+  --k-actor: #E4E8EE; --k-actor-line: #5E6C7E; --k-external: #EEF1F5; --k-external-line: #76849A;
+  --token-ink: #FFFFFF; --record-text: #8A5600; --barrier-text: #066A75;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); font: 400 17px/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 32px) 64px; }
+.read { max-width: 760px; min-width: 0; }
+header.top .read { flex: 1 1 auto; }
+.theme-btn { flex: none; }
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.kind { display: inline-block; font: 500 13px/20px var(--sans); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+h1 { font: 600 clamp(28px, 4vw, 40px)/1.12 var(--sans); margin: 4px 0 12px; }
+h2 { font: 600 26px/1.25 var(--sans); margin: 56px 0 8px; scroll-margin-top: 16px; }
+h1 code.chip, h2 code.chip, h3 code.chip { font-size: .8em; padding: 0 4px; vertical-align: .06em; }
+h2 .num { color: var(--dim); margin-right: 10px; font-variant-numeric: tabular-nums; }
+h3 { font: 600 19px/1.3 var(--sans); margin: 0 0 6px; }
+.summary { font-size: 19px; color: var(--text); margin: 0 0 8px; }
+.example { color: var(--dim); margin: 0; }
+.theme-btn { background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); font: 500 14px var(--sans); padding: 6px 12px; cursor: pointer; }
+code.chip { font: 400 .86em var(--mono); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Contents and reading paths */
+nav.contents ol, .path { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: n; }
+nav.contents li, .path li { counter-increment: n; }
+nav.contents a, .path span { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px 4px 6px; font: 500 15px/22px var(--sans); color: var(--text); text-decoration: none; }
+nav.contents a::before, .path span::before { content: counter(n); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line); font: 600 12px var(--sans); color: var(--dim); }
+nav.contents a:hover { border-color: var(--accent); }
+.path { margin: 8px 0 18px; }
+/* Blocks: one column, numbered on a thin line */
+.blocks { border-left: 2px solid var(--line); margin: 0 0 24px 11px; padding-left: 22px; }
+.block { position: relative; margin: 0 0 22px; }
+.block .bnum { position: absolute; left: -35px; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); display: grid; place-items: center; font: 600 12px var(--sans); color: var(--dim); }
+.block .lead, .steptext .lead { font-weight: 600; margin: 0 0 6px; }
+.block ul, .steptext ul { margin: 0 0 8px; padding-left: 20px; }
+.block li, .steptext li { margin: 3px 0; }
+.takeaway { display: flex; gap: 10px; align-items: baseline; margin: 6px 0 0; }
+.takeaway::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); transform: rotate(45deg) translateY(-1px); }
+.src { font-size: 14px; color: var(--dim); margin: 4px 0 0; }
+.single .blocks { border: 0; padding: 0; margin-left: 0; }
+.single .bnum { display: none; }
+/* In and out */
+.io { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 24px 0 0; }
+.io .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-width: 0; }
+.io .card h3 { font-size: 15px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+/* Stage */
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 8px; outline: none; }
+.stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.stage-head .stitle { font: 600 17px var(--sans); margin-right: auto; }
+.ctrl { display: flex; align-items: center; gap: 8px; }
+.ctrl button.nav { background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); font: 500 14px var(--sans); padding: 5px 12px; cursor: pointer; min-height: 32px; }
+.ctrl button.nav:disabled { opacity: .45; cursor: default; }
+.ctrl .count { font: 500 14px var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+.rail { display: flex; gap: 6px; padding: 10px 16px 0; flex-wrap: wrap; }
+.rail button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); color: var(--dim); font: 600 12px var(--sans); cursor: pointer; padding: 0; }
+.rail button.on { background: var(--focus); border-color: var(--focus); color: var(--on-focus); }
+.rail button.done { color: var(--text); border-color: var(--box-line); }
+.stage-body { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); grid-template-areas: "diagram text" "code wire"; }
+.stage-body.nocode { grid-template-areas: "diagram text" "diagram wire"; }
+.stage-body.nocode.nodiagram, .stage-body.nodiagram { grid-template-areas: "text text" "code wire"; }
+.diagram { grid-area: diagram; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; min-width: 0; display: flex; align-items: center; padding: 8px; }
+.diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; flex: none; }
+.steptext { grid-area: text; min-width: 0; }
+.steptext .stepno { font: 600 13px var(--sans); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; }
+.wire { grid-area: wire; min-width: 0; align-self: start; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.codewrap { grid-area: code; min-width: 0; align-self: start; }
+.wire .dir { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font: 500 14px var(--sans); }
+.wire .dir .end { border: 1px solid var(--box-line); background: var(--box); border-radius: 4px; padding: 1px 8px; }
+.wire .dir svg { flex: none; }
+.wire .dir.back svg { transform: scaleX(-1); }
+.wire dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 15px; }
+.wire dt { font-weight: 600; }
+.wire dd { margin: 0; }
+.wire .moving dt { color: var(--record-text); } .wire .form dt { color: var(--state); } .wire .carried dt { color: var(--barrier-text); }
+.badge { display: inline-block; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--record); border: 1px solid var(--record); border-radius: 4px; padding: 0 6px; margin-left: 6px; }
+/* Code panels: Tokyonight moon, JetBrains Mono */
+.code { background: var(--code-bg); color: var(--code-fg); border: 1px solid var(--code-border); border-radius: var(--radius); overflow: hidden; font: 400 13px/20px var(--mono); }
+.code .chead { display: flex; align-items: center; gap: 4px; background: var(--code-head); border-bottom: 1px solid var(--code-border); padding: 0 6px; min-height: 32px; flex-wrap: wrap; }
+.code .tab { background: transparent; border: 0; color: var(--code-gutter); font: 400 12.5px var(--mono); padding: 7px 8px; cursor: pointer; border-bottom: 2px solid transparent; }
+.code .tab.on { color: var(--code-fg); border-bottom-color: var(--t-func); }
+.code .open { margin-left: auto; font: 500 13px var(--sans); color: var(--t-func); padding: 6px; }
+.code .lang { margin-left: auto; color: var(--code-gutter); font-size: 12px; padding: 6px; }
+.code pre { margin: 0; padding: 8px 0; overflow: auto; max-height: 440px; position: relative; }
+.code .ln { display: block; padding: 0 14px 0 0; white-space: pre; min-height: 20px; }
+.code .ln::before { content: attr(data-n); display: inline-block; width: 4.2em; padding-right: 1.2em; text-align: right; color: var(--code-gutter); }
+.code .ln.hl { background: var(--code-sel); }
+.code .ln.hl::before { color: var(--t-number); }
+.code .ln.was { background: var(--code-line); }
+.code.payload pre { max-height: 360px; }
+.code.payload .ln::before { display: none; }
+.code.payload .ln { padding-left: 12px; }
+.tk-c { color: var(--t-comment); font-style: italic; } .tk-s { color: var(--t-string); } .tk-n { color: var(--t-number); }
+.tk-k { color: var(--t-keyword); } .tk-f { color: var(--t-func); } .tk-p { color: var(--t-prop); } .tk-t { color: var(--t-type); }
+.tk-o { color: var(--t-op); } .tk-b { color: var(--t-const); } .tk-u { color: var(--t-punct); }
+/* Diagram */
+.n rect.box { fill: var(--box); stroke: var(--box-line); stroke-width: 1.5; transition: fill .2s var(--ease); }
+.n.service rect.box { fill: var(--k-service); stroke: var(--k-service-line); }
+.n.store rect.box { fill: var(--k-store); stroke: var(--k-store-line); }
+.n.queue rect.box { fill: var(--k-queue); stroke: var(--k-queue-line); }
+.n.state rect.box { fill: var(--k-state); stroke: var(--k-state-line); }
+.n.actor rect.box { fill: var(--k-actor); stroke: var(--k-actor-line); }
+.n.external rect.box { fill: var(--k-external); stroke: var(--k-external-line); stroke-dasharray: 5 3; }
+.n text { fill: var(--text); font: 500 14px var(--sans); }
+.n text.sub { fill: var(--dim); font: 400 12px var(--mono); }
+.n.on rect.box { fill: var(--focus); stroke: var(--accent); stroke-width: 2.5; }
+.n.on text, .n.on text.sub { fill: var(--on-focus); }
+.n.failed rect.box { stroke: var(--fail); stroke-width: 2.5; }
+.n.done rect.box { stroke: var(--ok); stroke-width: 2.5; }
+.n.dim { opacity: .38; }
+.n.changed rect.box { stroke-dasharray: 4 3; stroke: var(--record); stroke-width: 2.5; }
+.n .cell.changed rect { stroke: var(--record); stroke-width: 2.5; }
+.n text.was { fill: var(--dim); font: 400 11px var(--mono); text-decoration: line-through; }
+.n.hidden { display: none; }
+.n .cell rect { fill: var(--bg); stroke: var(--box-line); }
+.n .cell text { font: 400 13px var(--mono); fill: var(--text); }
+.n .cell.active rect { fill: var(--focus); } .n .cell.active text { fill: var(--on-focus); }
+.n .cell.good rect { fill: var(--k-store); stroke: var(--ok); } .n .cell.bad rect { stroke: var(--fail); stroke-width: 2; }
+.n .cell.off { opacity: .35; } .n .cell.window rect { stroke: var(--accent); stroke-width: 2; }
+.n .idx { font: 400 11px var(--mono); fill: var(--dim); }
+.e line, .e path { stroke: var(--box-line); stroke-width: 1.5; fill: none; }
+.e.async line { stroke-dasharray: 6 4; }
+.e.live line { stroke: var(--record); stroke-width: 2; stroke-dasharray: 7 5; animation: run 0.9s linear 4; /* stops on its own: nothing moves for more than 5 s (WCAG 2.2.2) */ }
+.e.failed line { stroke: var(--fail); }
+.e text { fill: var(--dim); font: 400 12px var(--sans); }
+.e .lbg { fill: var(--bg); }
+@keyframes run { to { stroke-dashoffset: -24; } }
+.tok rect { fill: var(--record); }
+.tok text { fill: var(--token-ink); font: 600 12px var(--mono); }
+.tok.reply rect { fill: var(--barrier); }
+.tok.fail rect { fill: var(--fail); }
+.allsteps { padding: 0 16px 14px; font-size: 15px; }
+.allsteps summary { cursor: pointer; color: var(--dim); font-weight: 500; }
+.allsteps ol { margin: 8px 0 0; padding-left: 24px; }
+.allsteps li { margin: 4px 0; }
+.allsteps button { all: unset; cursor: pointer; } .allsteps button:hover { color: var(--accent); }
+.allsteps button:focus-visible { outline: 2px solid var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 14px; font-size: 13px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 10px; border-radius: 2px; border: 1.5px solid; display: inline-block; }
+/* Terms */
+button.term { all: unset; cursor: help; border-bottom: 1.5px dotted var(--accent); }
+button.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#termbox { position: absolute; z-index: 20; max-width: 340px; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: 15px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.28); display: none; }
+#termbox b { display: block; margin-bottom: 2px; }
+/* End matter */
+details.q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 8px 0; }
+details.q summary { cursor: pointer; font-weight: 500; }
+details.q .a { margin: 8px 0 0; color: var(--text); }
+details.fold > summary { cursor: pointer; font: 600 22px var(--sans); margin: 48px 0 8px; }
+.refs li { margin: 4px 0; }
+footer { margin-top: 56px; color: var(--dim); font-size: 13px; }
+@media (max-width: 1100px) {
+  .stage-body, .stage-body.nocode, .stage-body.nodiagram { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "diagram" "wire" "code"; }
+  .io { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  html { font-size: 16px; }
+  .stage-head { padding: 10px 12px; } .stage-body { padding: 12px; gap: 12px; }
+  .diagram { justify-content: flex-start; }
+  .diagram svg { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e.live line { animation: none; }
+  * { transition: none !important; }
+}
+@media print {
+  .ctrl, .rail, .theme-btn { display: none; }
+  .stage { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="termbox" role="tooltip"></div>
+<noscript><p style="padding:24px">This explainer needs JavaScript to draw its diagrams.</p></noscript>
+<script id="spec" type="application/json">{"kind":"system-flow","title":"Clicking Pay: one order from browser to email","summary":"See why the shop writes the order before it charges, and why a provider timeout means retrying with the same key rather than marking the order failed.","example":"a shopper pays 84.50 EUR for cart `cart_9Q2K` (2 items); every value is made up","sources":["https://www.rfc-editor.org/rfc/rfc9110","https://docs.stripe.com/api/idempotent_requests"],"glossary":{"idempotency key":"A label the browser makes once per cart, such as `pay-4c1e-77`, and sends again on every retry. Many providers, such as Stripe, return the first result for a key they have seen, so a repeat cannot charge the card twice.","pending":"The order's status before the payment is confirmed. The `orders` row for `ord_7F3Q` stays `pending` until the provider says the charge succeeded.","timeout":"The longest time the API waits for the provider, here 10 seconds. A timeout means no answer came back in time; it does not mean the charge failed."},"sections":[{"id":"one-pay-request","title":"One click, one request: from Pay to the confirmation","blocks":[{"label":"What the browser sends","lead":"The browser sends the cart and an {{idempotency key}} to the shop API, then waits for one answer.","points":["The request is `POST /api/orders/pay`. Its first hop starts a payment; nothing is charged by that hop alone.","The key is created once per cart, so every retry of this click carries the same value."]},{"label":"Why save first","lead":"The API writes the order as {{pending}} before it charges, so a crash after the charge leaves a record.","points":["Without that row, a charge that succeeds and then loses its reply leaves money taken and no order to show for it."],"takeaway":"Write the order first, then charge, and mark it paid only when the provider says the charge succeeded."}],"scene":{"title":"Pay, charge, confirm","nodes":[{"id":"browser","label":"Browser tab","sub":"checkout page","kind":"actor","col":0,"row":0},{"id":"api","label":"shop-api","sub":"one service","kind":"service","col":1,"row":0},{"id":"psp","label":"Payment provider","sub":"external service","kind":"external","col":2,"row":0},{"id":"orders","label":"Orders DB","sub":"table orders","kind":"store","col":1,"row":1},{"id":"mail","label":"Email queue","sub":"0 jobs waiting","kind":"queue","col":2,"row":1}],"edges":[{"from":"browser","to":"api","label":"POST /pay"},{"from":"api","to":"psp","label":"charge","both":true},{"from":"api","to":"orders","label":"SQL"},{"from":"api","to":"mail","label":"enqueue"}],"steps":[{"lead":"The browser posts the cart and its idempotency key to `shop-api`.","points":["Nothing is charged yet: this request only asks the API to start a payment for `cart_9Q2K`."],"focus":["browser","api"],"move":[{"from":"browser","to":"api","label":"POST /pay"}],"wire":{"from":"browser","to":"api","moving":"one HTTP request, about 620 bytes","form":"JSON text in an HTTP request body","carriedBy":"HTTPS over one TCP connection","payload":"{\n  \"cart\": \"cart_9Q2K\",\n  \"items\": 2,\n  \"total_cents\": 8450,\n  \"currency\": \"EUR\",\n  \"idempotency_key\": \"pay-4c1e-77\"\n}","illustrative":true,"lang":"json"}},{"lead":"The API writes the order as `pending` before it calls the provider.","points":["The database confirms the insert before the API moves on, so the order exists even if the next call fails."],"focus":["api","orders"],"move":[{"from":"api","to":"orders","label":"INSERT ord_7F3Q"}],"set":{"orders":{"sub":"1 row, pending"}},"wire":{"from":"api","to":"orders","moving":"1 row with 4 fields","form":"an SQL statement","carriedBy":"Postgres wire protocol over TCP","payload":"INSERT INTO orders (id, cart, total_cents, status)\nVALUES ('ord_7F3Q', 'cart_9Q2K', 8450, 'pending');","lang":"sql","illustrative":true}},{"lead":"The API asks the provider to charge 84.50 EUR, with the same key.","points":["The provider gets the amount in cents, so 8450 is never rounded by the browser or the API."],"focus":["api","psp"],"move":[{"from":"api","to":"psp","label":"charge 8450 EUR"}],"wire":{"from":"api","to":"psp","moving":"one HTTPS request, about 540 bytes","form":"JSON text in an HTTP request body","carriedBy":"HTTPS POST over a pooled TCP connection","payload":"{\n  \"amount\": 8450,\n  \"currency\": \"EUR\",\n  \"payment_method\": \"pm_example_card\",\n  \"idempotency_key\": \"pay-4c1e-77\"\n}","illustrative":true,"lang":"json"}},{"lead":"The provider approves the charge and returns its own id, `ch_3Lx8Qe`.","focus":["psp","api"],"move":[{"from":"psp","to":"api","label":"ch_3Lx8Qe","reply":true}],"wire":{"from":"psp","to":"api","moving":"one HTTPS response, about 380 bytes","form":"JSON text in an HTTP response body","carriedBy":"HTTPS, on the same connection","payload":"{\n  \"id\": \"ch_3Lx8Qe\",\n  \"status\": \"succeeded\",\n  \"amount\": 8450,\n  \"currency\": \"EUR\"\n}","illustrative":true,"lang":"json"}},{"lead":"The API marks the order `paid` and stores the provider's charge id on it.","focus":["api","orders"],"move":[{"from":"api","to":"orders","label":"UPDATE paid"}],"set":{"orders":{"sub":"1 row, paid","status":"done"}},"wire":{"from":"api","to":"orders","moving":"1 row updated","form":"an SQL statement","carriedBy":"Postgres wire protocol over TCP","payload":"UPDATE orders SET status = 'paid',\n  charge_id = 'ch_3Lx8Qe'\nWHERE id = 'ord_7F3Q';","lang":"sql","illustrative":true}},{"lead":"The API queues one confirmation email for a worker to send later.","points":["Sending mail is slow and can fail, so the queue holds the job and the reply to the browser does not wait for it."],"focus":["api","mail"],"move":[{"from":"api","to":"mail","label":"job ord_7F3Q"}],"set":{"mail":{"sub":"1 job waiting"}},"wire":{"from":"api","to":"mail","moving":"one message, about 180 bytes","form":"JSON message on the queue","carriedBy":"queue client, one publish","payload":"{\n  \"job\": \"order_confirmation\",\n  \"order_id\": \"ord_7F3Q\",\n  \"customer_ref\": \"cust_1187\"\n}","illustrative":true,"lang":"json"}},{"lead":"The API answers the browser with the order id, and the confirmation page opens.","focus":["browser","api"],"move":[{"from":"api","to":"browser","label":"200, ord_7F3Q","reply":true}],"wire":{"from":"api","to":"browser","moving":"one HTTP response, about 240 bytes","form":"JSON text in an HTTP response body","carriedBy":"HTTPS, on the same connection","payload":"{\"order_id\": \"ord_7F3Q\", \"status\": \"paid\"}","illustrative":true,"lang":"json"}}]}},{"id":"payment-timeout","title":"Timeout at the provider: the charge may have happened","blocks":[{"label":"What the API knows","lead":"When the provider misses the {{timeout}}, the API cannot tell whether the card was charged.","points":["In this example the API waits 10 seconds for the provider; that value is made up, not read from a real config file.","A timeout is not a decline: the provider may have charged the card and lost the reply, or never got the request at all."]},{"label":"What the retry does","lead":"The API retries with the same {{idempotency key}}, so the provider can match the retry to the first charge.","points":["A key the provider has seen returns the first result, so the card is charged once whichever attempt went through.","Only a clear answer from the provider moves the order out of {{pending}}; a timeout leaves it as it is."],"takeaway":"Retry with the same key, never a new one: a new key can charge the card a second time for the same cart.","source":{"title":"Stripe: idempotent requests","url":"https://docs.stripe.com/api/idempotent_requests"}}],"scene":{"title":"Timeout, then retry with the same key","nodes":[{"id":"browser","label":"Browser tab","sub":"checkout page","kind":"actor","col":0,"row":0},{"id":"api","label":"shop-api","sub":"waiting, 10 s","kind":"service","col":1,"row":0},{"id":"psp","label":"Payment provider","sub":"external service","kind":"external","col":2,"row":0},{"id":"orders","label":"Orders DB","sub":"1 row, pending","kind":"store","col":1,"row":1},{"id":"mail","label":"Email queue","sub":"0 jobs waiting","kind":"queue","col":2,"row":1}],"edges":[{"from":"browser","to":"api","label":"POST /pay"},{"from":"api","to":"psp","label":"charge","both":true},{"from":"api","to":"orders","label":"SQL"},{"from":"api","to":"mail","label":"enqueue"}],"steps":[{"lead":"The API sends the charge with key `pay-4c1e-77`, and starts its 10 second wait.","focus":["api","psp"],"move":[{"from":"api","to":"psp","label":"charge 8450 EUR"}],"wire":{"from":"api","to":"psp","moving":"one HTTPS request, about 540 bytes","form":"JSON text in an HTTP request body","carriedBy":"HTTPS POST over a pooled TCP connection","payload":"{\n  \"amount\": 8450,\n  \"currency\": \"EUR\",\n  \"payment_method\": \"pm_example_card\",\n  \"idempotency_key\": \"pay-4c1e-77\"\n}","illustrative":true,"lang":"json"}},{"lead":"No answer arrives within 10 seconds, so the API's wait ends with a timeout.","points":["The API now holds no charge id, so it does not know whether the card was charged."],"focus":["api"],"move":[{"from":"psp","to":"api","label":"no reply","failed":true}],"set":{"api":{"sub":"timed out"}},"wire":{"from":"psp","to":"api","moving":"nothing: the wait ends","form":"an error raised in the API's code","carriedBy":"the HTTP client's read timeout","payload":"{\n  \"error\": \"read timeout\",\n  \"waited_s\": 10,\n  \"outcome\": \"unknown\"\n}","illustrative":true,"lang":"json"}},{"lead":"The order stays `pending`: the API does not mark it failed and queues no email.","points":["Marking it failed would tell the customer no money moved, which may be false if the first charge went through."],"focus":["orders","mail"],"dim":["browser","psp"],"wire":{"moving":"nothing moves; the row and the queue stay as they are","form":"a row with status 'pending', and an empty queue","carriedBy":"none: no call is made","payload":"orders: ord_7F3Q, status = 'pending'\nmail queue: 0 jobs","lang":"text","illustrative":true}},{"lead":"The API retries the charge with the same key, so the provider can match it.","points":["If the first charge went through, the provider returns that result; if not, it charges once now."],"focus":["api","psp"],"move":[{"from":"api","to":"psp","label":"retry, same key"}],"wire":{"from":"api","to":"psp","moving":"one HTTPS request, about 540 bytes","form":"JSON text in an HTTP request body","carriedBy":"HTTPS POST, a new connection","payload":"{\n  \"amount\": 8450,\n  \"currency\": \"EUR\",\n  \"payment_method\": \"pm_example_card\",\n  \"idempotency_key\": \"pay-4c1e-77\"\n}","illustrative":true,"lang":"json"}},{"lead":"This time the provider answers with the first charge id, `ch_3Lx8Qe`, charged once.","focus":["psp","api"],"move":[{"from":"psp","to":"api","label":"same charge","reply":true}],"set":{"api":{"sub":"charge confirmed"}},"wire":{"from":"psp","to":"api","moving":"one HTTPS response, about 380 bytes","form":"JSON text in an HTTP response body","carriedBy":"HTTPS, on the same connection","payload":"{\n  \"id\": \"ch_3Lx8Qe\",\n  \"status\": \"succeeded\",\n  \"amount\": 8450,\n  \"currency\": \"EUR\"\n}","illustrative":true,"lang":"json"}},{"lead":"The API marks the order `paid` with that charge id.","focus":["api","orders"],"move":[{"from":"api","to":"orders","label":"UPDATE paid"}],"set":{"orders":{"sub":"1 row, paid","status":"done"}},"wire":{"from":"api","to":"orders","moving":"1 row updated","form":"an SQL statement","carriedBy":"Postgres wire protocol over TCP","payload":"UPDATE orders SET status = 'paid',\n  charge_id = 'ch_3Lx8Qe'\nWHERE id = 'ord_7F3Q';","lang":"sql","illustrative":true}},{"lead":"The confirmation email is queued only now, after the order is paid.","focus":["api","mail"],"move":[{"from":"api","to":"mail","label":"job ord_7F3Q"}],"set":{"mail":{"sub":"1 job waiting"}},"wire":{"from":"api","to":"mail","moving":"one message, about 180 bytes","form":"JSON message on the queue","carriedBy":"queue client, one publish","payload":"{\n  \"job\": \"order_confirmation\",\n  \"order_id\": \"ord_7F3Q\",\n  \"customer_ref\": \"cust_1187\"\n}","illustrative":true,"lang":"json"}}]}}],"questions":[{"q":"The retry also times out. What status should `ord_7F3Q` show, and what must the API not do next?","a":"It stays `pending`. The API must not mark it failed or send the charge again under a new key; a later check with the provider, using the same key, settles it."},{"q":"A shopper clicks Pay twice before the page responds. Which value should the two requests share, and why?","a":"The same idempotency key, because the page makes one key per cart. The API can then match both clicks to one charge instead of charging the card twice."}],"references":[{"title":"RFC 9110: HTTP semantics","url":"https://www.rfc-editor.org/rfc/rfc9110","note":"POST is not an idempotent method, so a retried POST can repeat its effect unless the API adds a key."},{"title":"Stripe: idempotent requests","url":"https://docs.stripe.com/api/idempotent_requests","note":"How a provider returns the first result for a repeated key."}]}</script>
+<script>
+(async () => {
+'use strict';
+const S = JSON.parse(document.getElementById('spec').textContent);
+const app = document.getElementById('app');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const KINDS = { service: 'Service or process', store: 'Store (database, cache, file)', queue: 'Queue or topic', state: 'State held in memory', actor: 'Person or caller', external: 'Outside system' };
+const glossary = S.glossary || {};
+
+// ---------- small helpers ----------
+let _uid = 0; const uid = () => 've' + (++_uid);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const el = (tag, attrs = {}, html) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); if (html != null) e.innerHTML = html; return e; };
+const svg = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function inline(text) {
+  if (text == null) return '';
+  const parts = String(text).split(/(`[^`]+`)/);
+  return parts.map(p => {
+    if (p.startsWith('`') && p.endsWith('`') && p.length > 1) return '<code class="chip">' + esc(p.slice(1, -1)) + '</code>';
+    let h = esc(p);
+    h = h.replace(/\{\{([^}|]+)(?:\|([^}]+))?\}\}/g, (_, t, shown) => {
+      const key = t.trim();
+      return '<button type="button" class="term" data-term="' + esc(key) + '" aria-describedby="termbox">' + esc((shown || t).trim()) + '</button>';
+    });
+    h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return h;
+  }).join('');
+}
+function prose(b, tag = 'div') {
+  const d = el(tag);
+  if (b.lead) d.appendChild(el('p', { class: 'lead' }, inline(b.lead)));
+  if (b.points && b.points.length) { const ul = el('ul'); b.points.forEach(p => ul.appendChild(el('li', {}, inline(p)))); d.appendChild(ul); }
+  if (b.takeaway) d.appendChild(el('p', { class: 'takeaway' }, '<span>' + inline(b.takeaway) + '</span>'));
+  if (b.source) d.appendChild(el('p', { class: 'src' }, 'Source: <a href="' + esc(b.source.url || b.source) + '" target="_blank" rel="noopener">' + esc(b.source.title || 'official docs') + '</a>'));
+  return d;
+}
+
+// ---------- syntax colouring (Tokyonight moon) ----------
+const KW = {
+  python: 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case',
+  js: 'async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield interface type implements enum readonly private public protected',
+  java: 'abstract assert break case catch class continue default do else enum extends final finally for if implements import instanceof interface native new package private protected public return static super switch synchronized this throw throws try void volatile while var record fun val override object when data suspend func go defer chan select struct map range package type fn let mut impl pub use mod trait match crate self Self where unsafe move ref dyn loop as in',
+  sql: 'select from where join left right inner outer full cross on group by order having limit offset insert into values update set delete create table index view as and or not null is in exists between like case when then else end distinct union all with returning primary key foreign references default',
+  bash: 'if then else elif fi for while do done case esac function in return export local readonly',
+  yaml: '',
+};
+const CONST = /^(true|false|null|None|True|False|nil|undefined|NULL)$/;
+function rulesFor(lang) {
+  const l = (lang || 'text').toLowerCase();
+  const fam = ({ py: 'python', python: 'python', js: 'js', javascript: 'js', ts: 'js', typescript: 'js', tsx: 'js', jsx: 'js', json: 'json', java: 'java', kotlin: 'java', kt: 'java', go: 'java', rust: 'java', rs: 'java', c: 'java', cpp: 'java', cs: 'java', csharp: 'java', scala: 'java', swift: 'java', sql: 'sql', yaml: 'yaml', yml: 'yaml', bash: 'bash', sh: 'bash', shell: 'bash', zsh: 'bash', ruby: 'python', rb: 'python' })[l] || 'text';
+  if (fam === 'text') return null;
+  const hashC = fam === 'python' || fam === 'bash' || fam === 'yaml';
+  const r = [];
+  if (hashC) r.push(['c', /#.*/y]);
+  if (fam === 'sql') r.push(['c', /--.*/y]);
+  if (fam === 'js' || fam === 'java') { r.push(['c', /\/\/.*/y]); r.push(['c', /\/\*[\s\S]*?(\*\/|$)/y]); }
+  if (fam === 'python') r.push(['s', /("""|''')[\s\S]*?(\1|$)/y]);
+  if (fam === 'json') r.push(['p', /"(?:[^"\\]|\\.)*"(?=\s*:)/y]);
+  if (fam === 'yaml') r.push(['p', /[A-Za-z_][\w.-]*(?=\s*:(\s|$))/y]);
+  r.push(['s', /"(?:[^"\\\n]|\\.)*"?/y]);
+  if (fam !== 'json') r.push(['s', /'(?:[^'\\\n]|\\.)*'?/y]);
+  if (fam === 'js') r.push(['s', /`(?:[^`\\]|\\.)*`?/y]);
+  if (fam === 'bash') r.push(['t', /\$\{?[A-Za-z_][\w]*\}?/y]);
+  r.push(['n', /-?\b(0x[\da-fA-F]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)\b/y]);
+  r.push(['w', /[A-Za-z_$][\w$]*/y]);
+  r.push(['o', /[=<>!+\-*/%&|^~?:]+/y]);
+  r.push(['u', /[{}()[\],.;@]/y]);
+  return { r, fam, kw: new Set((KW[fam] || '').split(' ').filter(Boolean)) };
+}
+function highlight(code, lang) {
+  const spec = rulesFor(lang);
+  if (!spec) return esc(code);
+  let out = '', i = 0, prevWord = '';
+  outer: while (i < code.length) {
+    for (const [t, re] of spec.r) {
+      re.lastIndex = i; const m = re.exec(code);
+      if (m && m[0].length) {
+        let cls = t; const s = m[0];
+        if (t === 'w') {
+          const kwTest = spec.fam === 'sql' ? s.toLowerCase() : s;
+          if (CONST.test(s)) cls = 'b';
+          else if (spec.kw.has(kwTest)) cls = 'k';
+          else if (/^\s*\(/.test(code.slice(i + s.length))) cls = 'f';
+          else if (/^[A-Z][a-z0-9]/.test(s) && spec.fam !== 'sql') cls = 't';
+          else if (prevWord === '.' ) cls = 'p';
+          else cls = '';
+        }
+        out += cls ? '<span class="tk-' + cls + '">' + esc(s) + '</span>' : esc(s);
+        prevWord = s; i += s.length; continue outer;
+      }
+    }
+    prevWord = code[i] === ' ' ? prevWord : code[i];
+    out += esc(code[i]); i++;
+  }
+  return out;
+}
+function codeLines(text, lang, start = 1) {
+  // Highlight the whole text so block comments and strings keep their colour across lines, then split.
+  const html = highlight(text, lang);
+  const lines = []; let cur = '', open = [];
+  const re = /(<span class="[^"]+">)|(<\/span>)|(\n)|([^<\n]+)/g; let m;
+  while ((m = re.exec(html))) {
+    if (m[1]) { open.push(m[1]); cur += m[1]; }
+    else if (m[2]) { open.pop(); cur += m[2]; }
+    else if (m[3]) { cur += '</span>'.repeat(open.length); lines.push(cur); cur = open.join(''); }
+    else cur += m[4];
+  }
+  lines.push(cur);
+  return lines.map((h, k) => '<span class="ln" data-n="' + (start + k) + '">' + (h || ' ') + '</span>').join('');
+}
+function payloadText(p) { return typeof p === 'string' ? p : JSON.stringify(p, null, 2); }
+function payloadPanel(p, lang) {
+  const wrap = el('div', { class: 'code payload' });
+  const l = lang || (typeof p === 'string' ? 'text' : 'json');
+  wrap.innerHTML = '<div class="chead"><span class="lang">' + esc(l) + '</span></div><pre tabindex="0">' + codeLines(payloadText(p), l) + '</pre>';
+  return wrap;
+}
+
+// Boxes are sized from measured text, so wait (briefly) for the web fonts; offline, the system fonts are used.
+try {
+  await Promise.race([
+    Promise.all(['500 14px Barlow', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '400 13px "JetBrains Mono"'].map(f => document.fonts.load(f))),
+    new Promise(r => setTimeout(r, 1500)),
+  ]);
+} catch (e) { /* no font loading API: measure with what is there */ }
+
+// ---------- page ----------
+const head = el('header', { class: 'top' });
+const hl = el('div', { class: 'read' });
+hl.innerHTML = '<span class="kind">' + esc(({ 'code-walkthrough': 'Code walkthrough', topic: 'Explainer', algorithm: 'Algorithm trace', 'system-flow': 'System flow', 'pr-change': 'Change walkthrough', comparison: 'Comparison', incident: 'Incident timeline' })[S.kind] || 'Explainer') + '</span>' +
+  '<h1>' + inline(S.title) + '</h1>' + (S.summary ? '<p class="summary">' + inline(S.summary) + '</p>' : '') +
+  (S.example ? '<p class="example">Running example: ' + inline(S.example) + '</p>' : '');
+const tbtn = el('button', { class: 'theme-btn', type: 'button', 'aria-label': 'Switch between dark and light' }, 'Dark / light');
+tbtn.onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('viz-explain-theme', next); } catch (e) { /* file:// may refuse storage */ }
+};
+try { const t = localStorage.getItem('viz-explain-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+head.append(hl, tbtn);
+app.appendChild(head);
+
+if (S.trace && (S.trace.input != null || S.trace.output != null)) {
+  const io = el('div', { class: 'io' });
+  [['In', S.trace.input, S.trace.inputLang, S.trace.inputNote], ['Out', S.trace.output, S.trace.outputLang, S.trace.outputNote]].forEach(([name, v, lang, note]) => {
+    if (v == null) return;
+    const c = el('div', { class: 'card' });
+    c.appendChild(el('h3', {}, name === 'In' ? 'What goes in' : 'What comes out'));
+    if (note) c.appendChild(el('p', { class: 'src', style: 'margin:0 0 8px' }, inline(note)));
+    c.appendChild(payloadPanel(v, lang));
+    io.appendChild(c);
+  });
+  app.appendChild(io);
+}
+
+const sections = S.sections || [];
+if (sections.length > 1) {
+  const nav = el('nav', { class: 'contents', 'aria-label': 'Reading order' });
+  nav.innerHTML = '<ol>' + sections.map(s => '<li><a href="#' + esc(s.id || slug(s.title)) + '">' + inline(s.label || s.title) + '</a></li>').join('') + '</ol>';
+  app.appendChild(nav);
+}
+
+const stages = [];
+sections.forEach((sec, si) => {
+  const id = sec.id || slug(sec.title);
+  const h = el('h2', { id }, (sections.length > 1 ? '<span class="num">' + (si + 1) + '</span>' : '') + inline(sec.title));
+  app.appendChild(h);
+  const blocks = sec.blocks || [];
+  const r = el('div', { class: 'read' + (blocks.length < 2 ? ' single' : '') });
+  if (blocks.length > 1) r.appendChild(el('ol', { class: 'path', 'aria-label': 'Reading path' }, blocks.map(b => '<li><span>' + inline(b.label) + '</span></li>').join('')));
+  if (blocks.length) {
+    const bw = el('div', { class: 'blocks' });
+    blocks.forEach((b, bi) => { const d = prose(b); d.className = 'block'; d.prepend(el('span', { class: 'bnum', 'aria-hidden': 'true' }, String(bi + 1))); if (b.label && blocks.length > 1) d.prepend(el('h3', {}, inline(b.label))); bw.appendChild(d); });
+    r.appendChild(bw);
+  }
+  app.appendChild(r);
+  if (sec.scene) stages.push(buildStage(sec.scene, id));
+});
+
+// ---------- the stage: diagram + step text + wire + code ----------
+function buildStage(sc, secId) {
+  const st = el('section', { class: 'stage', tabindex: '0', 'aria-label': 'Step-through: ' + (sc.title || '') + '. Use the left and right arrow keys.' });
+  const steps = sc.steps || [];
+  const files = (sc.code && (sc.code.files || [sc.code])) || [];
+  const hasDiagram = (sc.nodes || []).length > 0;
+  st.innerHTML = '<div class="stage-head"><span class="stitle">' + inline(sc.title || '') + '</span><div class="ctrl"><button class="nav prev" type="button">Back</button><span class="count" aria-live="polite"></span><button class="nav next" type="button">Next</button></div></div>';
+  const rail = el('div', { class: 'rail', role: 'group', 'aria-label': 'Steps' });
+  steps.forEach((s, i) => { const b = el('button', { type: 'button', 'aria-label': 'Step ' + (i + 1) + ': ' + String(s.lead || '').replace(/[`{}*]/g, '') }, String(i + 1)); b.onclick = () => go(i, false); rail.appendChild(b); });
+  st.appendChild(rail);
+  const body = el('div', { class: 'stage-body' + (files.length ? '' : ' nocode') + (hasDiagram ? '' : ' nodiagram') });
+  const dia = el('div', { class: 'diagram' }); const text = el('div', { class: 'steptext', 'aria-live': 'polite' });
+  const wire = el('div', { class: 'wire' }); const codeWrap = el('div', { class: 'codewrap' });
+  if (hasDiagram) body.appendChild(dia);
+  body.append(text, wire);
+  if (files.length) body.appendChild(codeWrap);
+  st.appendChild(body);
+  const D = hasDiagram ? drawDiagram(sc, dia) : null;
+  if (D && D.kinds.size) {
+    const lg = el('div', { class: 'legend', 'aria-label': 'Legend' });
+    D.kinds.forEach(k => lg.appendChild(el('span', {}, '<i style="background:var(--k-' + k + ');border-color:var(--k-' + k + '-line)"></i>' + esc(KINDS[k] || k))));
+    lg.appendChild(el('span', {}, '<i style="background:var(--record);border-color:var(--record)"></i>Data moving now'));
+    if (steps.some(s => (s.move || []).some(m => m.reply))) lg.appendChild(el('span', {}, '<i style="background:var(--barrier);border-color:var(--barrier)"></i>Reply or return value'));
+    if (steps.some(s => (s.move || []).some(m => m.failed))) lg.appendChild(el('span', {}, '<i style="background:var(--fail);border-color:var(--fail)"></i>Failed or rejected'));
+    st.appendChild(lg);
+  }
+  const all = el('details', { class: 'allsteps' });
+  all.innerHTML = '<summary>All steps as a list</summary><ol>' + steps.map((s, k) => '<li><button type="button" data-k="' + k + '">' + inline(s.lead) + '</button></li>').join('') + '</ol>';
+  all.querySelectorAll('button[data-k]').forEach(b => { b.onclick = () => go(+b.dataset.k, false); });
+  // code panel
+  let curFile = 0; const C = files.length ? buildCode(files, codeWrap, i => { curFile = i; }) : null;
+  st.appendChild(all);
+  app.appendChild(st);
+  let cur = -1;
+  function go(i, animate, pushHash = true) {
+    if (i < 0 || i >= steps.length) return;
+    const forward = i === cur + 1; cur = i;
+    const s = steps[i];
+    st.querySelector('.count').textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
+    st.querySelector('.prev').disabled = i === 0; st.querySelector('.next').disabled = i === steps.length - 1;
+    rail.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i ? 'step' : 'false'); });
+    text.innerHTML = '';
+    text.appendChild(el('p', { class: 'stepno' }, 'Step ' + (i + 1)));
+    text.appendChild(prose(s));
+    renderWire(wire, s.wire, sc);
+    if (D) D.show(steps, i, animate && forward && !reduced);
+    if (C) C.show(s.code, i > 0 ? steps[i - 1].code : null);
+    if (pushHash) { try { history.replaceState(null, '', '#' + secId + '/' + (i + 1)); } catch (e) {} }
+    bindTerms(st);
+  }
+  st.querySelector('.prev').onclick = () => go(cur - 1, false);
+  st.querySelector('.next').onclick = () => go(cur + 1, true);
+  st.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('pre')) return;
+    if (e.key === 'ArrowRight') { go(cur + 1, true); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { go(cur - 1, false); e.preventDefault(); }
+    else if (e.key === 'Home') { go(0, false); e.preventDefault(); }
+    else if (e.key === 'End') { go(steps.length - 1, false); e.preventDefault(); }
+  });
+  go(0, false, false);
+  const m = location.hash.match(/^#(.+)\/(\d+)$/);
+  if (m && decodeURIComponent(m[1]) === secId) { go(Math.min(+m[2], steps.length) - 1, false, false); setTimeout(() => st.scrollIntoView(), 0); }
+  return { el: st, go, count: steps.length };
+}
+
+function renderWire(w, wi, sc) {
+  w.innerHTML = '';
+  if (!wi) { w.style.display = 'none'; return; }
+  w.style.display = '';
+  const name = id => { const n = (sc.nodes || []).find(n => n.id === id); return n ? n.label : id; };
+  if (wi.from || wi.to) {
+    const back = !!wi.back;
+    const arrow = '<svg width="34" height="12" viewBox="0 0 34 12" aria-hidden="true"><line x1="1" y1="6" x2="28" y2="6" stroke="var(--record)" stroke-width="2"/><path d="M26 1 L33 6 L26 11 Z" fill="var(--record)"/></svg>';
+    const a = el('div', { class: 'dir' + (back ? ' back' : ''), 'aria-label': 'Direction: from ' + name(wi.from) + ' to ' + name(wi.to) });
+    a.innerHTML = '<span class="end">' + inline(name(back ? wi.to : wi.from)) + '</span>' + arrow + '<span class="end">' + inline(name(back ? wi.from : wi.to)) + '</span>' + (wi.illustrative ? '<span class="badge" title="Values made up to show the shape">Illustrative</span>' : '');
+    w.appendChild(a);
+  } else if (wi.illustrative) w.appendChild(el('div', { class: 'dir' }, '<span class="badge">Illustrative</span>'));
+  const dl = el('dl');
+  [['moving', 'Moving', wi.moving], ['form', 'Form', wi.form], ['carried', 'Carried by', wi.carriedBy]].forEach(([c, t, v]) => { if (v) { const g = el('div', { class: c, style: 'display:contents' }); g.innerHTML = '<dt>' + t + '</dt><dd>' + inline(v) + '</dd>'; dl.appendChild(g); } });
+  if (dl.children.length) w.appendChild(dl);
+  if (wi.payload != null) w.appendChild(payloadPanel(wi.payload, wi.lang));
+}
+
+function buildCode(files, host, onTab) {
+  const box = el('div', { class: 'code' });
+  const headEl = el('div', { class: 'chead', role: 'tablist' });
+  const pre = el('pre', { tabindex: '0' });
+  const open = el('a', { class: 'open', target: '_blank', rel: 'noopener' }, 'Open source');
+  const panes = files.map(f => codeLines(f.text || '', f.lang || (f.path || '').split('.').pop(), f.start || 1));
+  files.forEach((f, i) => { const t = el('button', { class: 'tab', type: 'button', role: 'tab' }, esc(f.path || f.id || ('file ' + (i + 1)))); t.onclick = () => show({ file: f.id || f.path }); headEl.appendChild(t); });
+  headEl.appendChild(open);
+  box.append(headEl, pre); host.appendChild(box);
+  let shown = -1;
+  function idxOf(ref) { if (ref == null) return Math.max(shown, 0); const i = files.findIndex(f => f.id === ref || f.path === ref); return i < 0 ? 0 : i; }
+  function range(ref) { if (!ref || !ref.lines) return [0, -1]; const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); return m ? [+m[1], +(m[2] || m[1])] : [0, -1]; }
+  function show(ref, prev) {
+    ref = ref || {};
+    const i = idxOf(ref.file);
+    if (i !== shown) { pre.innerHTML = panes[i]; shown = i; onTab(i); }
+    headEl.querySelectorAll('.tab').forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', k === i); });
+    const f = files[i];
+    let a = 0, b = -1;
+    if (ref.lines) { const m = String(ref.lines).match(/^(\d+)(?:-(\d+))?$/); if (m) { a = +m[1]; b = +(m[2] || m[1]); } }
+    const [pa, pb] = prev && idxOf(prev.file) === i ? range(prev) : [0, -1];
+    pre.querySelectorAll('.ln').forEach(l => { const n = +l.dataset.n; const on = n >= a && n <= b; l.classList.toggle('hl', on); l.classList.toggle('was', !on && n >= pa && n <= pb); });
+    if (f.url) {
+      let u = f.url;
+      if (a) u += /gitlab/.test(u) ? '#L' + a + '-' + b : '#L' + a + (b > a ? '-L' + b : '');
+      open.href = u; open.textContent = a ? 'Open lines ' + a + (b > a ? '-' + b : '') : 'Open source'; open.style.display = '';
+    } else open.style.display = 'none';
+    const first = pre.querySelector('.ln.hl');
+    if (first) { const top = first.offsetTop - pre.clientHeight / 3; pre.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' }); }
+  }
+  return { show };
+}
+
+// ---------- diagram ----------
+function measure(t, font) { const c = measure.c || (measure.c = document.createElement('canvas').getContext('2d')); c.font = font; return c.measureText(t).width; }
+function drawDiagram(sc, host) {
+  const nodes = sc.nodes || [], edges = sc.edges || [];
+  const plain = n => !n.cells;
+  const PADX = 16, M = 24;
+  // Gaps leave room for the widest record label, so a moving record never covers the boxes it travels between.
+  let tokMax = 0; (sc.steps || []).forEach(s => (s.move || []).forEach(m => { tokMax = Math.max(tokMax, measure(m.label || '', '600 12px "JetBrains Mono", monospace') + 14); }));
+  let edgeLab = 0; edges.forEach(e => { if (e.label) edgeLab = Math.max(edgeLab, measure(e.label, '400 12px Barlow, sans-serif') + 8); });
+  const GX = Math.ceil(Math.max(72, tokMax + 28, edgeLab + 24)), GY = 60;
+  // Peer boxes are one size: every plain box in a scene takes the widest label's width and the tallest height.
+  let w = 120;
+  nodes.filter(plain).forEach(n => { w = Math.max(w, measure(n.label || '', '500 14px Barlow, system-ui, sans-serif') + 2 * PADX, measure(n.sub || '', '400 12px "JetBrains Mono", monospace') + 2 * PADX); });
+  const allSubs = [n => n.sub].concat((sc.steps || []).map(s => n => (s.set && s.set[n.id] && s.set[n.id].sub)));
+  (sc.steps || []).forEach(s => Object.values(s.set || {}).forEach(v => { if (v.sub) w = Math.max(w, measure(v.sub, '400 12px "JetBrains Mono", monospace') + 2 * PADX); }));
+  w = Math.min(Math.ceil(w), 260);
+  const anySub = nodes.some(n => n.sub) || (sc.steps || []).some(s => Object.values(s.set || {}).some(v => v.sub));
+  const h = anySub ? 58 : 42;
+  // Tables size by their cells.
+  const CW = 44, CH = 30;
+  const tsize = n => { const rows = Array.isArray(n.cells[0]) ? n.cells : [n.cells]; const cols = Math.max(...rows.map(r => r.length)); let cw = CW; rows.flat().forEach(c => { cw = Math.max(cw, measure(String(c), '400 13px "JetBrains Mono", monospace') + 16); }); cw = Math.ceil(cw); return { rows, cols, cw, w: cols * cw, h: rows.length * CH + 22 + (rows.length === 1 ? 14 : 0) }; };
+  const colW = {}, rowH = {};
+  nodes.forEach(n => { const c = n.col || 0, r = n.row || 0; const sz = n.cells ? tsize(n) : { w, h }; n._sz = sz; colW[c] = Math.max(colW[c] || 0, n.cells ? sz.w : w); rowH[r] = Math.max(rowH[r] || 0, sz.h); });
+  const cols = Object.keys(colW).map(Number).sort((a, b) => a - b), rows = Object.keys(rowH).map(Number).sort((a, b) => a - b);
+  const maxC = Math.max(...cols), maxR = Math.max(...rows);
+  const cx = {}, cy = {}; let x = M;
+  for (let c = 0; c <= maxC; c++) { const cw = colW[c] || w; cx[c] = x + cw / 2; x += cw + GX; }
+  let y = M + 6;
+  for (let r = 0; r <= maxR; r++) { const rh = rowH[r] || h; cy[r] = y + rh / 2; y += rh + GY; }
+  const W = x - GX + M, H = y - GY + M;
+  const root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': 'Diagram: ' + (sc.title || '') });
+  // Shrink to fit, but never below 85%: past that labels get too small to read, and the frame scrolls sideways instead.
+  root.style.minWidth = Math.round(W * 0.85) + 'px';
+  const defs = svg('defs');
+  defs.innerHTML = '<marker id="ah-' + uid() + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--box-line)"/></marker>';
+  const mk = defs.firstChild.id; root.appendChild(defs);
+  const pos = {}; nodes.forEach(n => { const s = n._sz; pos[n.id] = { x: cx[n.col || 0] - (n.cells ? s.w : w) / 2, y: cy[n.row || 0] - (n.cells ? s.h : h) / 2, w: n.cells ? s.w : w, h: n.cells ? s.h : h }; });
+  const clip = (p, q) => { // point on p's border on the way to q's centre
+    const pc = { x: p.x + p.w / 2, y: p.y + p.h / 2 }, qc = { x: q.x + q.w / 2, y: q.y + q.h / 2 };
+    const dx = qc.x - pc.x, dy = qc.y - pc.y; if (!dx && !dy) return pc;
+    const tx = dx ? (p.w / 2 + 3) / Math.abs(dx) : Infinity, ty = dy ? (p.h / 2 + 3) / Math.abs(dy) : Infinity; const t = Math.min(tx, ty);
+    return { x: pc.x + dx * t, y: pc.y + dy * t };
+  };
+  const eg = svg('g'), ng = svg('g'), tg = svg('g');
+  root.append(eg, ng, tg);
+  const E = {};
+  edges.forEach((e, k) => {
+    const id = e.id || (e.from + '>' + e.to); const a = pos[e.from], b = pos[e.to]; if (!a || !b) return;
+    const p = clip(a, b), q = clip(b, a);
+    const g = svg('g', { class: 'e' + (e.async ? ' async' : '') });
+    g.appendChild(svg('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, 'marker-end': 'url(#' + mk + ')', 'marker-start': e.both ? 'url(#' + mk + ')' : null }));
+    if (e.label) {
+      const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2; const lw = measure(e.label, '400 12px Barlow, sans-serif') + 8;
+      const vertical = Math.abs(q.x - p.x) < Math.abs(q.y - p.y);
+      const lx = vertical ? mx + 6 : mx - lw / 2, ly = vertical ? my - 9 : my - 20;
+      g.appendChild(svg('rect', { class: 'lbg', x: lx, y: ly, width: lw, height: 17, rx: 3 }));
+      const t = svg('text', { x: lx + 4, y: ly + 13 }); t.textContent = e.label; g.appendChild(t);
+    }
+    eg.appendChild(g); E[id] = { g, p, q, e }; E[e.from + '>' + e.to] = E[id]; if (!E[e.to + '>' + e.from]) E[e.to + '>' + e.from] = { g, p: q, q: p, e, rev: true };
+  });
+  const N = {}; const kinds = new Set();
+  nodes.forEach(n => {
+    const P = pos[n.id]; const g = svg('g', { class: 'n ' + (n.kind || 'plain'), 'data-id': n.id });
+    if (n.kind && KINDS[n.kind]) kinds.add(n.kind);
+    if (n.cells) {
+      const s = n._sz; const top = P.y + 20;
+      const lab = svg('text', { x: P.x, y: P.y + 14 }); lab.textContent = n.label || ''; g.appendChild(lab);
+      const cellG = svg('g'); g.appendChild(cellG);
+      g._cells = (cells) => {
+        cellG.innerHTML = ''; const rowsArr = Array.isArray(cells[0]) ? cells : [cells];
+        rowsArr.forEach((row, ri) => row.forEach((v, ci) => {
+          const cg = svg('g', { class: 'cell', 'data-c': rowsArr.length === 1 ? String(ci) : ri + ',' + ci });
+          cg.appendChild(svg('rect', { x: P.x + ci * s.cw, y: top + ri * CH, width: s.cw, height: CH }));
+          const t = svg('text', { x: P.x + ci * s.cw + s.cw / 2, y: top + ri * CH + 20, 'text-anchor': 'middle' }); t.textContent = String(v); cg.appendChild(t);
+          if (rowsArr.length === 1) { const ix = svg('text', { class: 'idx', x: P.x + ci * s.cw + s.cw / 2, y: top + CH + 13, 'text-anchor': 'middle' }); ix.textContent = String(ci); cg.appendChild(ix); }
+          cellG.appendChild(cg);
+        }));
+      };
+      g._cells(n.cells);
+    } else {
+      g.appendChild(svg('rect', { class: 'box', x: P.x, y: P.y, width: P.w, height: P.h, rx: n.kind === 'actor' ? P.h / 2 : (n.kind === 'store' ? 10 : 5) }));
+      const t = svg('text', { x: P.x + P.w / 2, y: P.y + (anySub ? 24 : 26), 'text-anchor': 'middle' }); t.textContent = n.label || ''; g.appendChild(t);
+      const sub = svg('text', { class: 'sub', x: P.x + P.w / 2, y: P.y + 44, 'text-anchor': 'middle' }); sub.textContent = n.sub || ''; g.appendChild(sub);
+      g._sub = sub;
+    }
+    const title = svg('title'); title.textContent = (n.label || '') + (n.sub ? ' - ' + n.sub : ''); g.appendChild(title);
+    g._tip = title; g._n = n;
+    ng.appendChild(g); N[n.id] = { g, n };
+  });
+  function stateAt(steps, i) { // node sets accumulate step by step
+    const s = {}; nodes.forEach(n => { s[n.id] = { sub: n.sub || '', cells: n.cells, hi: {}, status: n.status || '', hidden: !!n.hidden }; });
+    for (let k = 0; k <= i; k++) Object.entries(steps[k].set || {}).forEach(([id, v]) => { if (!s[id]) return; if ('sub' in v) s[id].sub = v.sub; if (v.cells) s[id].cells = v.cells; if ('status' in v) s[id].status = v.status; if ('hidden' in v) s[id].hidden = v.hidden; if (v.tint) s[id].hi = Object.assign({}, s[id].hi, v.tint); });
+    return s;
+  }
+  let timers = [];
+  function show(steps, i, animate) {
+    timers.forEach(t => cancelAnimationFrame(t)); timers = [];
+    const s = steps[i]; const st = stateAt(steps, i); const before = i > 0 ? stateAt(steps, i - 1) : null; const focus = new Set(s.focus || []);
+    Object.entries(N).forEach(([id, { g, n }]) => {
+      const v = st[id];
+      g.classList.toggle('on', focus.has(id)); g.classList.toggle('failed', v.status === 'failed'); g.classList.toggle('done', v.status === 'done');
+      g.classList.toggle('dim', !!(s.dim && s.dim.includes(id))); g.classList.toggle('hidden', v.hidden);
+      if (g._sub) g._sub.textContent = v.sub;
+      const subChanged = !!(before && g._sub && before[id].sub !== v.sub);
+      g.classList.toggle('changed', subChanged && !focus.has(id));
+      if (g._tip) g._tip.textContent = (g._n.label || '') + (v.sub ? ' - ' + v.sub : '') + (subChanged && before[id].sub ? ' (was ' + before[id].sub + ')' : '');
+      if (g._cells) {
+        g._cells(v.cells);
+        const old = before && before[id].cells; const oldRows = old ? (Array.isArray(old[0]) ? old : [old]) : null;
+        g.querySelectorAll('.cell').forEach(c => {
+          const tone = v.hi[c.dataset.c]; const [r, k] = c.dataset.c.includes(',') ? c.dataset.c.split(',').map(Number) : [0, +c.dataset.c];
+          const prev = oldRows && oldRows[r] ? oldRows[r][k] : undefined; const now = c.querySelector('text').textContent;
+          const changed = oldRows && prev !== undefined && String(prev) !== now;
+          c.setAttribute('class', 'cell' + (tone ? ' ' + tone : '') + (changed ? ' changed' : ''));
+          if (changed) { const t = svg('title'); t.textContent = 'was ' + prev; c.appendChild(t); }
+        });
+      }
+    });
+    // When the diagram is wider than its frame, bring the boxes this step is about into view.
+    if (host.scrollWidth > host.clientWidth + 2) {
+      const ids = (s.focus && s.focus.length ? s.focus : (s.move || []).flatMap(m => [m.from, m.to])).filter(id => pos[id]);
+      if (ids.length) {
+        const k = root.getBoundingClientRect().width / W;
+        let x0 = Math.min(...ids.map(id => pos[id].x)) * k, x1 = Math.max(...ids.map(id => pos[id].x + pos[id].w)) * k;
+        if (x1 - x0 > host.clientWidth - 16) { x0 = pos[ids[0]].x * k; x1 = (pos[ids[0]].x + pos[ids[0]].w) * k; }
+        const want = (x0 + x1) / 2 - host.clientWidth / 2 + root.getBoundingClientRect().left - host.getBoundingClientRect().left + host.scrollLeft;
+        host.scrollTo({ left: Math.max(0, want), behavior: animate ? 'smooth' : 'auto' });
+      }
+    }
+    Object.values(E).forEach(x => x.g.classList.remove('live', 'failed'));
+    tg.innerHTML = '';
+    (s.move || []).forEach((mv, k) => {
+      const key = mv.edge || (mv.from + '>' + mv.to); const ed = E[key]; if (!ed) return;
+      ed.g.classList.add('live'); if (mv.failed) ed.g.classList.add('failed');
+      const lab = mv.label || ''; const tw = Math.max(16, measure(lab, '600 12px "JetBrains Mono", monospace') + 14);
+      const g = svg('g', { class: 'tok' + (mv.reply ? ' reply' : '') + (mv.failed ? ' fail' : '') });
+      g.appendChild(svg('rect', { x: -tw / 2, y: -10, width: tw, height: 20, rx: 10 }));
+      const t = svg('text', { x: 0, y: 4, 'text-anchor': 'middle' }); t.textContent = lab; g.appendChild(t);
+      tg.appendChild(g);
+      const from = ed.p, to = ed.q;
+      // A record rests just short of where it lands, so the arrowhead and the box stay visible.
+      const L = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+      const along = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? tw / 2 + 6 : 16;
+      const startT = Math.min(0.45, along / L), endT = Math.max(0.55, 1 - along / L);
+      const place = t => { const x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t; g.setAttribute('transform', 'translate(' + x + ',' + y + ')'); };
+      if (!animate) { place(endT); return; }
+      const dur = 900, delay = k * 220; let t0 = null;
+      place(startT);
+      const tick = ts => { if (t0 == null) t0 = ts; const p = Math.min(1, Math.max(0, (ts - t0 - delay) / dur)); const e = 1 - Math.pow(1 - p, 3); place(startT + (endT - startT) * e); if (p < 1) timers.push(requestAnimationFrame(tick)); };
+      timers.push(requestAnimationFrame(tick));
+    });
+  }
+  host.appendChild(root);
+  return { show, kinds };
+}
+
+// ---------- end matter ----------
+if (S.questions && S.questions.length) {
+  const d = el('details', { class: 'fold', id: 'check-yourself' });
+  d.innerHTML = '<summary>Check yourself (' + S.questions.length + ' questions, optional)</summary>';
+  S.questions.forEach(q => { const x = el('details', { class: 'q' }); x.innerHTML = '<summary>' + inline(q.q) + '</summary><div class="a">' + inline(q.a) + '</div>'; d.appendChild(x); });
+  app.appendChild(d);
+}
+if (S.references && S.references.length) {
+  const r = el('section', { class: 'read' });
+  r.innerHTML = '<h2 id="references">References</h2><ul class="refs">' + S.references.map(x => '<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inline(x.title) + '</a>' + (x.note ? ' - ' + inline(x.note) : '') + '</li>').join('') + '</ul>';
+  app.appendChild(r);
+}
+const used = Object.keys(glossary);
+if (used.length) {
+  const d = el('details', { class: 'fold', id: 'terms' });
+  d.innerHTML = '<summary>Terms on this page</summary><dl>' + used.sort().map(k => '<dt><strong>' + esc(k) + '</strong></dt><dd style="margin:0 0 10px">' + inline(glossary[k]) + '</dd>').join('') + '</dl>';
+  app.appendChild(d);
+}
+app.appendChild(el('footer', {}, 'Step through each diagram with Back and Next, the numbered dots, or the arrow keys. ' + (S.generatedFrom ? esc(S.generatedFrom) + '. ' : '') + 'Made with viz-explain.'));
+
+// ---------- term boxes ----------
+const box = document.getElementById('termbox'); let pinned = null;
+function showTerm(btn) {
+  clearTimeout(hideT);
+  const key = btn.dataset.term; const def = glossary[key] || glossary[Object.keys(glossary).find(k => k.toLowerCase() === key.toLowerCase())];
+  if (!def) return;
+  box.innerHTML = '<b>' + esc(key) + '</b>' + inline(def).replace(/<button[^>]*>([^<]*)<\/button>/g, '$1');
+  box.style.display = 'block';
+  const r = btn.getBoundingClientRect(); const bw = Math.min(340, innerWidth - 16);
+  box.style.maxWidth = bw + 'px';
+  let left = r.left + scrollX; if (left + bw > scrollX + innerWidth - 8) left = scrollX + innerWidth - 8 - bw; left = Math.max(scrollX + 8, left);
+  box.style.left = left + 'px'; box.style.top = (r.bottom + scrollY + 6) + 'px';
+  const bh = box.getBoundingClientRect(); if (bh.bottom > innerHeight && r.top > bh.height + 12) box.style.top = (r.top + scrollY - bh.height - 6) + 'px';
+}
+let hideT = null;
+function hideTerm() { clearTimeout(hideT); hideT = setTimeout(() => { if (!pinned && !box.matches(':hover')) box.style.display = 'none'; }, 160); }
+box.addEventListener('mouseleave', hideTerm);
+function bindTerms(root) {
+  root.querySelectorAll('button.term:not([data-b])').forEach(b => {
+    b.dataset.b = '1';
+    b.addEventListener('mouseenter', () => showTerm(b)); b.addEventListener('mouseleave', hideTerm);
+    b.addEventListener('focus', () => showTerm(b)); b.addEventListener('blur', () => { pinned = null; hideTerm(); });
+    b.addEventListener('click', e => { e.stopPropagation(); pinned = pinned === b ? null : b; if (pinned) showTerm(b); else hideTerm(); });
+  });
+}
+document.addEventListener('click', () => { pinned = null; box.style.display = 'none'; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { pinned = null; box.style.display = 'none'; } });
+bindTerms(document);
+window.__vizExplain = { stages, spec: S };
+})();
+</script>
+</body>
+</html>

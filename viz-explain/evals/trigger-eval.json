@@ -1,0 +1,22 @@
+[
+  {"query": "walk me through what happens in handle_refund() when the amount is negative, step by step with the actual data", "should_trigger": true},
+  {"query": "can you make an interactive page that explains PR #412 by tracing one request through the new code path", "should_trigger": true},
+  {"query": "explain how consistent hashing works with an animated diagram I can step through", "should_trigger": true},
+  {"query": "I don't get how the event loop runs promises. make me a visual explainer, one example", "should_trigger": true},
+  {"query": "trace order 1042 through our checkout service and show the json at each hop", "should_trigger": true},
+  {"query": "visualize dijkstra on a small graph with the code next to it", "should_trigger": true},
+  {"query": "build a standalone html explainer comparing optimistic vs pessimistic locking on the same example", "should_trigger": true},
+  {"query": "turn yesterday's outage postmortem into a step-by-step timeline page on the system diagram", "should_trigger": true},
+  {"query": "teach me how oauth pkce works, visually, with real example values", "should_trigger": true},
+  {"query": "show me how this parse_config function transforms the yaml, line by line, as an animation", "should_trigger": true},
+  {"query": "draw a sequence diagram of the login flow in plantuml", "should_trigger": false},
+  {"query": "make a mermaid flowchart of our deploy pipeline for the README", "should_trigger": false},
+  {"query": "explain what this function does", "should_trigger": false},
+  {"query": "write docs for the payments module", "should_trigger": false},
+  {"query": "create a slide deck about our Q3 architecture changes", "should_trigger": false},
+  {"query": "build a grafana-style dashboard of request latency", "should_trigger": false},
+  {"query": "review this pull request for bugs", "should_trigger": false},
+  {"query": "add a CSS animation to the hero banner on our landing page", "should_trigger": false},
+  {"query": "what is the time complexity of binary search", "should_trigger": false},
+  {"query": "generate an ER diagram of the orders schema", "should_trigger": false}
+]

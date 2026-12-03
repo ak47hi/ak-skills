@@ -1,0 +1,381 @@
+{
+  "kind": "topic",
+  "title": "git rebase main: commits are copied, not moved",
+  "summary": "Rebase copies each of your commits onto the new base and gives every copy a new name, while the old commits stay in the repository.",
+  "example": "a `feature` branch of three commits (`5aa64a4`, `9d4eb6a`, `f242fc0`), rebased onto a `main` that has one new commit, `4d7b62d`",
+  "sources": [
+    "https://git-scm.com/docs/"
+  ],
+  "glossary": {
+    "hash": "The name git gives a commit, such as `b371ee4`. Git computes it from the commit's text, which names its parent, so `Add login form` gets a new name once its parent changes from `bbb1eb9` to `4d7b62d`.",
+    "reflog": "Git's log of where each branch tip pointed and when. After the rebase, `feature@{1}` is `f242fc0`, the old tip of `feature`."
+  },
+  "sections": [
+    {
+      "id": "before-the-rebase",
+      "title": "Your branch before the rebase",
+      "blocks": [
+        {
+          "label": "What the branch holds",
+          "lead": "`feature` is three commits on top of `bbb1eb9`, and `main` has moved one commit further, to `4d7b62d`.",
+          "points": [
+            "The three commits are `Add login form` (`5aa64a4`), `Validate login email` (`9d4eb6a`) and `Add session notes` (`f242fc0`), in that order.",
+            "`main` has `Fix header typo` (`4d7b62d`), which `feature` does not have yet."
+          ]
+        },
+        {
+          "label": "What people expect",
+          "lead": "Many read `git rebase main` as moving the three commits onto `main`, like moving a file to another folder.",
+          "points": [
+            "On that reading the commits keep their names and only the branch moves, so `5aa64a4` would still be the same commit afterwards."
+          ],
+          "takeaway": "That reading is wrong: the commits are copied, and each copy gets a new name."
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "title": "What rebase does: it copies each commit onto main",
+      "blocks": [
+        {
+          "label": "The steps git runs",
+          "lead": "`git rebase main` lists the commits on `feature` that `main` lacks, then replays them in order on top of `main`.",
+          "points": [
+            "The manual gives the same four steps: list the commits, check out `main`, replay each commit as `git cherry-pick` would, then point `feature` at the last replayed commit."
+          ],
+          "source": {
+            "title": "git-rebase: the simplified description",
+            "url": "https://git-scm.com/docs/git-rebase"
+          }
+        },
+        {
+          "label": "Why every name changes",
+          "lead": "A commit's {{hash}} comes from its text, which names its parent, so a copy gets a new name.",
+          "points": [
+            "The step payloads below show it: `5aa64a4` had parent `bbb1eb9`, and its copy `b371ee4` has parent `4d7b62d`, with the same message.",
+            "The copy's tree is different too, because it now includes the `header.txt` file that `main` added."
+          ],
+          "takeaway": "Same change, new parent, new name: `5aa64a4` and `b371ee4` both say `Add login form`."
+        }
+      ],
+      "scene": {
+        "title": "Three commits, three copies",
+        "nodes": [
+          {
+            "id": "rb",
+            "label": "git rebase main",
+            "sub": "one process",
+            "kind": "service",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "M",
+            "label": "Fix header typo",
+            "sub": "main 4d7b62d",
+            "kind": "plain",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "A1",
+            "label": "Add login form",
+            "sub": "not made yet",
+            "kind": "plain",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "B1",
+            "label": "Validate login email",
+            "sub": "not made yet",
+            "kind": "plain",
+            "col": 1,
+            "row": 2
+          },
+          {
+            "id": "C1",
+            "label": "Add session notes",
+            "sub": "not made yet",
+            "kind": "plain",
+            "col": 1,
+            "row": 3
+          },
+          {
+            "id": "feat",
+            "label": "feature",
+            "sub": "f242fc0",
+            "kind": "plain",
+            "col": 1,
+            "row": 4
+          },
+          {
+            "id": "A0",
+            "label": "Add login form",
+            "sub": "old 5aa64a4",
+            "kind": "store",
+            "col": 2,
+            "row": 1
+          },
+          {
+            "id": "B0",
+            "label": "Validate login email",
+            "sub": "old 9d4eb6a",
+            "kind": "store",
+            "col": 2,
+            "row": 2
+          },
+          {
+            "id": "C0",
+            "label": "Add session notes",
+            "sub": "old f242fc0",
+            "kind": "store",
+            "col": 2,
+            "row": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "rb",
+            "to": "M"
+          },
+          {
+            "from": "M",
+            "to": "A1"
+          },
+          {
+            "from": "A1",
+            "to": "B1"
+          },
+          {
+            "from": "B1",
+            "to": "C1"
+          },
+          {
+            "from": "C1",
+            "to": "feat"
+          },
+          {
+            "from": "A0",
+            "to": "B0"
+          },
+          {
+            "from": "B0",
+            "to": "C0"
+          },
+          {
+            "from": "A0",
+            "to": "A1",
+            "label": "copied"
+          },
+          {
+            "from": "B0",
+            "to": "B1",
+            "label": "copied"
+          },
+          {
+            "from": "C0",
+            "to": "C1",
+            "label": "copied"
+          }
+        ],
+        "steps": [
+          {
+            "lead": "Rebase checks out `main` at `4d7b62d`; `feature` keeps its old tip, `f242fc0`, until the end.",
+            "focus": [
+              "rb",
+              "M"
+            ],
+            "move": [
+              {
+                "from": "rb",
+                "to": "M",
+                "label": "HEAD at 4d7b62d"
+              }
+            ],
+            "wire": {
+              "from": "rb",
+              "to": "M",
+              "moving": "HEAD moves to one commit",
+              "form": "a commit name held by HEAD",
+              "carriedBy": "the checkout that rebase runs first",
+              "payload": "HEAD    -> 4d7b62d (main)\nfeature -> f242fc0 (old tip, kept)",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "The first commit, `Add login form`, is replayed as `b371ee4` on top of `main`.",
+            "focus": [
+              "A0",
+              "A1"
+            ],
+            "move": [
+              {
+                "from": "A0",
+                "to": "A1",
+                "label": "b371ee4 made"
+              }
+            ],
+            "set": {
+              "A1": {
+                "sub": "new b371ee4"
+              }
+            },
+            "wire": {
+              "from": "A0",
+              "to": "A1",
+              "moving": "one commit: its change and its message",
+              "form": "a commit whose parent is 4d7b62d",
+              "carriedBy": "the change applied on HEAD, as cherry-pick does",
+              "payload": "was 5aa64a4, parent bbb1eb9\nnow b371ee4, parent 4d7b62d\nmessage: Add login form",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "`Validate login email` is replayed next, on top of `b371ee4`, and becomes `3471f16`.",
+            "focus": [
+              "B0",
+              "B1"
+            ],
+            "move": [
+              {
+                "from": "B0",
+                "to": "B1",
+                "label": "3471f16 made"
+              }
+            ],
+            "set": {
+              "B1": {
+                "sub": "new 3471f16"
+              }
+            },
+            "wire": {
+              "from": "B0",
+              "to": "B1",
+              "moving": "one commit: its change and its message",
+              "form": "a commit whose parent is b371ee4",
+              "carriedBy": "the change applied on HEAD, as cherry-pick does",
+              "payload": "was 9d4eb6a, parent 5aa64a4\nnow 3471f16, parent b371ee4\nmessage: Validate login email",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "`Add session notes` becomes `ec52ad2`, the last commit on the new line.",
+            "focus": [
+              "C0",
+              "C1"
+            ],
+            "move": [
+              {
+                "from": "C0",
+                "to": "C1",
+                "label": "ec52ad2 made"
+              }
+            ],
+            "set": {
+              "C1": {
+                "sub": "new ec52ad2"
+              }
+            },
+            "wire": {
+              "from": "C0",
+              "to": "C1",
+              "moving": "one commit: its change and its message",
+              "form": "a commit whose parent is 3471f16",
+              "carriedBy": "the change applied on HEAD, as cherry-pick does",
+              "payload": "was f242fc0, parent 9d4eb6a\nnow ec52ad2, parent 3471f16\nmessage: Add session notes",
+              "lang": "text"
+            }
+          },
+          {
+            "lead": "Last, `feature` moves to `ec52ad2`; the old commits stay in the repository.",
+            "points": [
+              "Nothing deletes `5aa64a4`, `9d4eb6a` or `f242fc0`; only the branch name has moved away from them."
+            ],
+            "focus": [
+              "feat",
+              "C1"
+            ],
+            "move": [
+              {
+                "from": "C1",
+                "to": "feat",
+                "label": "feature = ec52ad2"
+              }
+            ],
+            "set": {
+              "feat": {
+                "sub": "ec52ad2"
+              },
+              "C0": {
+                "sub": "old f242fc0, still kept"
+              }
+            },
+            "wire": {
+              "from": "C1",
+              "to": "feat",
+              "moving": "one branch name, now pointing at a new commit",
+              "form": "a ref file holding a commit name",
+              "carriedBy": "the last step of rebase: checkout -B feature",
+              "payload": "refs/heads/feature -> ec52ad2\nold value, still in the reflog: f242fc0",
+              "lang": "text"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "what-is-left",
+      "title": "The old commits: where they go and who notices",
+      "blocks": [
+        {
+          "label": "Where old commits stay",
+          "lead": "They are still in the repository, and the {{reflog}} remembers where `feature` pointed before the rebase.",
+          "points": [
+            "`feature@{1}` names the previous tip, `f242fc0`, as the git-rebase manual describes for the old tip.",
+            "Reflog entries expire after 90 days by default, or 30 days once no branch reaches the commit."
+          ],
+          "source": {
+            "title": "git-reflog: expiry settings",
+            "url": "https://git-scm.com/docs/git-reflog"
+          }
+        },
+        {
+          "label": "Who else notices",
+          "lead": "Anyone who already has `f242fc0` now has a different history from yours.",
+          "points": [
+            "A teammate who pulled `feature` before the rebase still has `9d4eb6a` and `f242fc0`, so their next pull joins the two histories.",
+            "Pushing the rebased `feature` replaces the old branch on the remote, which needs a forced update."
+          ],
+          "takeaway": "Rebase a branch only you use, or tell your team before you push the new one."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "A teammate still has `feature` at `f242fc0` and runs `git pull` after you push the rebased branch. What does their history look like afterwards?",
+      "a": "Their branch and the remote each have commits the other lacks. A plain pull makes a merge commit, so each change from `5aa64a4` onward appears twice: once as the original and once as its copy."
+    },
+    {
+      "q": "You run `git rebase main` again the next day, with nothing new on either branch. Which hashes change?",
+      "a": "None. The commits already sit on the tip of `main`, so there is nothing to replay and `ec52ad2` stays the tip of `feature`."
+    },
+    {
+      "q": "You want the old `f242fc0` back as a branch called `recover`. Which command do you run, and why is the commit still there?",
+      "a": "`git branch recover f242fc0`. The commit is still there because a {{reflog}} entry still points at it, and the entry lasts until it expires."
+    }
+  ],
+  "references": [
+    {
+      "title": "git-rebase manual",
+      "url": "https://git-scm.com/docs/git-rebase",
+      "note": "The four-step description of what rebase does to a branch, used in the second section."
+    },
+    {
+      "title": "git-reflog manual",
+      "url": "https://git-scm.com/docs/git-reflog",
+      "note": "What the reflog records and how long its entries last, used in the last section."
+    }
+  ]
+}
