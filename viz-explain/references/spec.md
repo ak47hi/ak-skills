@@ -157,11 +157,11 @@ scratch file), leave `url` out and accept the warning.
 
 | Field | Required | What it says |
 | --- | --- | --- |
-| `from`, `to` | when something moves | node ids; drawn as two chips with an arrow. Leave both out on a step where nothing moves |
+| `from`, `to` | when something moves | node ids, for the move this step is about when it has several; drawn as two chips with an arrow. Leave both out on a step where nothing moves |
 | `moving` | yes | what, and how much: "1 HTTP request, 312 bytes", "3 rows" |
 | `form` | yes | what it looks like at this moment: a Python `dict`, JSON text, serialized bytes, a row in a table |
 | `carriedBy` | yes | the mechanism: a function call in the same thread, HTTP over TCP, the Kafka client, a JDBC call, a `return` |
-| `payload` | yes | the example itself. JSON values are laid out like Prettier at 48 columns (at most 16 lines of 64 characters); a string needs `lang` (`text`, `sql`, `yaml`, `bash`, `python` ...) |
+| `payload` | yes | the example itself. Cut a long list with a string element: `["The", " ", "quick", "... 11 more"]`. JSON values are laid out like Prettier at 48 columns (at most 16 lines of 64 characters); a string needs `lang` (`text`, `sql`, `yaml`, `bash`, `python` ...) |
 | `illustrative` | when made up | `true` shows an "Illustrative" badge. Use it for every value not observed in a real run or stated in the docs |
 
 When nothing moves, the wire still says so, and shows what sits where: queue depths, a held lock, an empty

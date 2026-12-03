@@ -19,7 +19,7 @@
           "label": "What you see",
           "lead": "In the Flink web UI, Enrich turns red and Source turns dark, while Kafka lag climbs.",
           "points": [
-            "The UI colours each operator by how its time is spent: blue when idle, red when {{busy}}, grey with a black border when {{backpressured}}.",
+            "The UI colours each operator by how its time is spent: blue when idle, red when {{busy}}, dark (black when fully) when {{backpressured}}.",
             "Both look broken, but only one of them is the cause."
           ]
         },

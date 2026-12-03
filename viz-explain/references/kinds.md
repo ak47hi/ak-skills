@@ -25,10 +25,13 @@ Gather first:
    takes, end to end, including the helpers it calls. Note each function's file and line range.
 2. Choose one input that takes the interesting path. Small: 1 to 5 fields, a list of 3, not 1,000.
 3. Run it and capture the value after each step (see "Getting real data"). Keep the final output.
-4. Find the repository URL and the commit sha (`git rev-parse HEAD`) for the code links.
+4. Find the repository URL and the commit sha (`git rev-parse HEAD`) for the code links. For a standard
+   library or an installed package, the folder may sit inside some other repository (Homebrew's, a
+   virtualenv's): use the project's own release tag for the installed version instead
+   (`python3 -c "import sys; print(sys.version)"`, `pip show <package>`).
 
 Plan: usually one section, "The input through <entry point>", with two blocks (what the code does, why the
-path matters) and one scene of 4 to 8 steps. A second section is for a second path worth seeing (the
+path matters) and one scene of 4 to 12 steps. A second section is for a second path worth seeing (the
 error path, the cache hit), with its own short scene. `trace` is required.
 
 Diagram: the caller on the left (`actor`), the entry function, then the helpers and services it calls,
@@ -128,7 +131,8 @@ when, as blocks (what it costs, when it wins).
 
 ## incident
 
-**For:** "explain what happened in the outage", a postmortem. **One step:** one moment, in time order, with
+**For:** "explain what happened in the outage", a postmortem, and any live system that slows down, backs
+up or recovers ("why does a hot key turn this operator red"). **One step:** one moment, in time order, with
 its timestamp in the lead.
 
 Gather first: the timeline (alerts, deploys, logs, graphs), the system's diagram, and the root cause.
@@ -150,6 +154,10 @@ Times in the leads ("09:20.") count as words, and in a made-up incident they are
 `example` ("all times and numbers are made up"). For the official docs of a product, look for its own
 `/docs` site (rabbitmq.com/docs, kafka.apache.org/documentation, kubernetes.io/docs) and link the page that
 states the number, not an overview.
+
+An operator that runs as several parallel subtasks is drawn as peer boxes in one column (`Window [0]`,
+`Window [1]`, `Window [2]`); say in the text that the Flink web UI colours the operator by its busiest
+subtask. Keep a box's `sub` (`busy 92%`) the same as its `busy`; the check compares them.
 
 Use the live-system fields (`busy`, `backpressured`, buffers,
 `flow`, a `chart`): see `references/spec.md` and `examples/incident/`, a Flink operator turning red and

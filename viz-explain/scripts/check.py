@@ -197,6 +197,10 @@ def check_scene(r, sec_where, sc, spec, file_lines):
         for k in ("busy", "backpressured", "fill", "limit"):
             if n.get(k) is not None and not (isinstance(n[k], (int, float)) and 0 <= n[k] <= 100):
                 r.err(nw, f"{k} is a percentage from 0 to 100")
+        for k, word in (("busy", "busy"), ("backpressured", "bp")):
+            m = re.search(word + r"\s+(\d+)%", str(n.get("sub", "")))
+            if m and n.get(k) is not None and int(m.group(1)) != round(n[k]):
+                r.err(nw, f'sub says {word} {m.group(1)}% but {k} is {n[k]}; keep the two the same')
         c, rw = n.get("col", 0), n.get("row", 0)
         if not (isinstance(c, int) and isinstance(rw, int)) or c < 0 or rw < 0:
             r.err(nw, "col and row must be whole numbers from 0")
@@ -249,6 +253,8 @@ def check_scene(r, sec_where, sc, spec, file_lines):
                 r.err(fw, "needs a path (shown on the tab)")
             if not f.get("text"):
                 r.err(fw, 'has no text; give "from" (a file to read) or "text"')
+            elif len(str(f["text"]).split("\n")) > 80:
+                r.warn(fw, f'excerpt is {len(str(f["text"]).split(chr(10)))} lines; one function per excerpt (under 80 lines) keeps the marked lines in view')
             if spec.get("kind") in ("code-walkthrough", "pr-change") and not f.get("url"):
                 r.warn(fw, "no url: the reader cannot open these lines in the repository (give a blob url pinned to a commit)")
             if f.get("url") and re.search(r"/blob/(main|master|develop)/", f["url"]):
@@ -336,6 +342,10 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             for k in ("busy", "backpressured", "fill"):
                 if v.get(k) is not None and not (isinstance(v[k], (int, float)) and 0 <= v[k] <= 100):
                     r.err(sw, f"{k} for {nid} is a percentage from 0 to 100")
+            for k, word in (("busy", "busy"), ("backpressured", "bp")):
+                m = re.search(word + r"\s+(\d+)%", str(v.get("sub", "")))
+                if m and v.get(k) is not None and int(m.group(1)) != round(v[k]):
+                    r.err(sw, f'{nid}: sub says {word} {m.group(1)}% but {k} is {v[k]}; keep the two the same')
             if v.get("status") not in (None, "", "failed", "done"):
                 r.err(sw, 'status is "failed", "done" or ""')
         for key, v in (s.get("edges") or {}).items():
@@ -435,10 +445,12 @@ def check_terms(r, spec):
                 else:
                     used.add(keys[key])
             # A glossary term met unmarked before it is marked in this section leaves the reader without its box.
-            bare = TERM.sub(" ", CHIP.sub(" ", str(t)))
             for low, k in keys.items():
                 if low in marked:
                     continue
+                # Only the words before this text's own mark of the term count as an unmarked first use.
+                first = next((m.start() for m in TERM.finditer(str(t)) if m.group(1).strip().lower() == low), len(str(t)))
+                bare = TERM.sub(" ", CHIP.sub(" ", str(t)[:first]))
                 if re.search(r"\b" + re.escape(low) + r"(s|es)?\b", bare, re.I):
                     r.err(where, f'uses "{k}" before marking it; write {{{{{k}}}}} on its first use in this section')
                     marked.add(low)

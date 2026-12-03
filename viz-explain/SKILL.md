@@ -19,7 +19,8 @@ see their options.
 ## Workflow
 
 1. **Pick the kind.** `code-walkthrough` (one input through real code), `pr-change` (a pull request: the
-   old path, then the new one), `topic`, `algorithm`, `system-flow`, `comparison` or `incident`. If the ask
+   old path, then the new one), `topic`, `algorithm`, `system-flow`, `comparison` or `incident` (a postmortem, or any live system
+   slowing down or backing up). If the ask
    fits two, pick the one whose step is the thing the reader came to see. Read `references/kinds.md` for
    the chosen kind only: what one step is, what to gather, and the section plan.
 2. **Gather real facts before writing.**
@@ -48,8 +49,8 @@ see their options.
 6. **Look at it.** If Node and Playwright are available:
    `node scripts/check_render.mjs OUT.html --shots shots/`
    It opens the page at 1440, 1280 and 390 px in dark and light, steps through every step, and fails on
-   overflow, overlapping boxes, unreadable text, broken keyboard stepping or term boxes. Then open the
-   screenshots of each step and ask: does this step show the one thing its text says, and does its wire
+   overflow, overlapping boxes, unreadable text, broken keyboard stepping or term boxes. Then open
+   `shots/sheet-diagramN.png`, one image per diagram with every step in it, and ask of each step: does this step show the one thing its text says, and does its wire
    match its text? The checks test geometry, not whether the picture teaches. Playwright is looked for in
    the current folder, `~/.cache/viz-explain` and the global npm folder; if it is missing, the script prints
    the one-time install command. If you cannot install it, say the browser check was skipped.

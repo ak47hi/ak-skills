@@ -72,10 +72,10 @@ example instead of the idea.
 
 - **Fit the frame.** A diagram must fit about 800 px wide, beside the step text on a 1280 px screen; the
   check estimates the width and says when it does not. Three columns of boxes with short record labels fit;
-  stack the rest in rows. Wider diagrams scroll inside their frame, which hides boxes.
+  stack the rest in rows, or drop the box the relationship does not need (often the sink or the caller). Wider diagrams scroll inside their frame, which hides boxes.
 - **Lay out on the grid.** `col` runs left to right in the order data flows; `row` stacks things that
   happen side by side or at another layer (callers on the left, stores on the right, helpers above and
-  below the function that calls them). Keep it to 4 columns when the scene has code beside it.
+  below the function that calls them). Keep it to 3 columns when the scene has code beside it, and record labels to about 12 characters.
 - **Peers are one size and in line.** The runtime draws every plain box in a scene the same size, so put
   siblings (replica 1 and replica 2, three helper functions) in one column or one row.
 - **No edge through a box.** The check refuses a straight edge that crosses a third box: move a box.

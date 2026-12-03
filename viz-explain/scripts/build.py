@@ -95,6 +95,12 @@ def load_spec(path):
     _payload(trace, "input", "inputLang")
     _payload(trace, "output", "outputLang")
     for sec in spec.get("sections") or []:
+        code = (sec.get("scene") or {}).get("code")
+        files = (code.get("files") or [code]) if code else []
+        names = [f.get("path") or Path(f.get("from", "")).name for f in files]
+        for f in files:  # several excerpts of one file get tabs named by their lines
+            if not f.get("path") and f.get("from") and names.count(Path(f["from"]).name) > 1 and f.get("lines"):
+                f["path"] = f"{Path(f['from']).name}:{f['lines']}"
         for st in (sec.get("scene") or {}).get("steps") or []:
             if st.get("wire"):
                 _payload(st["wire"], "payload", "lang")

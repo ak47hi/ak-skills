@@ -124,6 +124,7 @@ def main():
                 caller = frame.f_back
                 events.append({"event": "call", "depth": depth[0], "func": frame.f_code.co_name, "file": rel(f),
                                "line": frame.f_lineno, "from_line": caller.f_lineno if caller else None,
+                               "from_file": rel(caller.f_code.co_filename) if caller else None,
                                "args": {k: safe(frame.f_locals[k]) for k in frame.f_code.co_varnames[:frame.f_code.co_argcount] if k in frame.f_locals}})
             return tracer
         if event == "return":
