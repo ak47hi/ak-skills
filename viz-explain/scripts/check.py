@@ -32,6 +32,7 @@ QUESTIONS = (2, 4)
 REFERENCES = (1, 5)
 MAX_COLS, MAX_ROWS = 6, 6
 MAX_NODES = 8
+CHART_TONES = {"busy", "backpressured", "record", "accent", "ok", "fail", "state"}
 MAX_BUFFER = 8
 
 # Words that sound like an explanation but say nothing. Each maps to what to write instead.
@@ -206,7 +207,7 @@ def check_scene(r, sec_where, sc, spec, file_lines):
             r.err(nw, f"sits in the same cell as {cells[(c, rw)]} (col {c}, row {rw})")
         cells[(c, rw)] = n.get("id")
     byid = {n.get("id"): n for n in nodes}
-    plain_nodes = [n for n in nodes if not n.get("cells")]
+    plain_nodes = [n for n in nodes if n.get("cells") is None]
     if sum(1 for n in plain_nodes) and len({n.get("col", 0) for n in nodes}) >= 5 and sc.get("code"):
         r.warn(where, "5 or more columns beside a code panel is cramped at 1280 px; consider 4")
     # Geometry on the grid: an edge must not run through a box it does not connect.
@@ -286,10 +287,11 @@ def check_scene(r, sec_where, sc, spec, file_lines):
         colw = {}
         for n in nodes:
             c = n.get("col", 0)
-            if n.get("cells"):
-                rows = n["cells"] if isinstance(n["cells"][0], list) else [n["cells"]]
-                cw = max([44] + [len(str(x)) * 7.8 + 16 for row in rows for x in row])
-                colw[c] = max(colw.get(c, 0), cw * max(len(row) for row in rows))
+            if n.get("cells") is not None:
+                variants = [n["cells"]] + [((st.get("set") or {}).get(n.get("id")) or {}).get("cells") for st in sc.get("steps") or []]
+                rowsets = [(v if v and isinstance(v[0], list) else [v]) for v in variants if v is not None]
+                cw = max([44] + [len(str(x)) * 7.8 + 16 for rs in rowsets for row in rs for x in row])
+                colw[c] = max(colw.get(c, 0), cw * max([1] + [len(row) for rs in rowsets for row in rs]))
             else:
                 colw[c] = max(colw.get(c, 0), bw)
         ncols = max(cols) + 1 if cols else 0
@@ -393,6 +395,8 @@ def check_scene(r, sec_where, sc, spec, file_lines):
                 r.err(where + " chart", f"series {k} has {len(vals)} values; give one per step ({len(steps)})")
             if any(not isinstance(v, (int, float)) for v in vals):
                 r.err(where + " chart", f"series {k} values must be numbers")
+            if se.get("tone") and se["tone"] not in CHART_TONES and not re.fullmatch(r"#[0-9a-fA-F]{3,8}", str(se["tone"])):
+                r.err(where + " chart", f'series {k} tone is one of {sorted(CHART_TONES)} or a hex colour')
             if not se.get("name"):
                 r.err(where + " chart", f"series {k} needs a short name")
     if spec.get("kind") in ("code-walkthrough", "pr-change") and files and steps:
@@ -504,6 +508,17 @@ def check(spec, spec_path=None):
             r.err(where, "has neither blocks nor a scene")
         if sec.get("scene"):
             check_scene(r, where, sec["scene"], spec, None)
+    if spec.get("kind") == "comparison":
+        scenes = [s["scene"] for s in secs if s.get("scene")]
+        if len(scenes) >= 2:
+            def layout(sc):
+                return sorted((n.get("id"), n.get("col", 0), n.get("row", 0)) for n in sc.get("nodes") or [])
+            first = scenes[0]
+            for k, sc in enumerate(scenes[1:], 2):
+                if layout(sc) != layout(first):
+                    r.err(f"comparison scene {k}", "has different boxes or places than scene 1; the options are compared on the same picture, so use the same node ids, cols and rows")
+                if len(sc.get("steps") or []) != len(first.get("steps") or []):
+                    r.err(f"comparison scene {k}", f"has {len(sc.get('steps') or [])} steps and scene 1 has {len(first.get('steps') or [])}; step k of each option shows the same moment")
     used = check_terms(r, spec)
     if not spec.get("glossary"):
         r.warn("glossary", "empty: mark the terms a newcomer may not know with {{term}} and explain each in one or two sentences")

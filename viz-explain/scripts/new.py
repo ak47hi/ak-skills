@@ -68,6 +68,8 @@ def section(title, with_scene, i, kind):
         }
         if kind in ("code-walkthrough", "pr-change"):
             scene["code"] = {"from": "TODO/path/to/file.py", "lines": "1-60", "url": "https://github.com/OWNER/REPO/blob/COMMIT_SHA/path/to/file.py"}
+            if kind == "pr-change":
+                scene["code"]["rev"] = "TODO base sha" if i == 1 else "TODO head sha"
             for s in scene["steps"]:
                 s["code"] = {"lines": "TODO 12-18"}
         if kind == "algorithm":
@@ -106,6 +108,8 @@ def main(argv):
     }
     if kind in ("code-walkthrough", "pr-change", "algorithm"):
         spec["trace"] = {"input": {"TODO": "the one example input"}, "output": {"TODO": "the final output, from a real run"}}
+        if kind == "pr-change":
+            spec["trace"]["before"] = {"TODO": "what the base commit returned for the same input"}
     out.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(out.resolve())
     return 0

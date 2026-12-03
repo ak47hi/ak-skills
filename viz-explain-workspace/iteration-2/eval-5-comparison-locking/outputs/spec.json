@@ -1,0 +1,529 @@
+{
+  "kind": "comparison",
+  "title": "Optimistic vs pessimistic locking on one bank row",
+  "summary": "See why optimistic locking lets the second edit fail and retry, while pessimistic locking makes the second editor wait.",
+  "example": "account `acc-1001` holds 500; Alice withdraws 100 and Bob withdraws 50 at the same moment",
+  "sources": [
+    "https://www.postgresql.org/docs/current/",
+    "https://www.sqlite.org/"
+  ],
+  "glossary": {
+    "row version": "A number stored on the row that goes up by one on every change. A write names the version it read, so it only succeeds if nobody changed the row since.",
+    "lost update": "Two edits read the same value, and the later write overwrites the earlier one, so the first change disappears. In the example, Alice's 100 would vanish.",
+    "row lock": "A hold the database places on one row so no other transaction can change it until the holder commits or rolls back."
+  },
+  "sections": [
+    {
+      "id": "optimistic",
+      "title": "Optimistic: check the row version on write",
+      "blocks": [
+        {
+          "label": "What it does",
+          "lead": "Nobody locks the row while reading. The write says which {{row version|version}} it read, and fails if that version is gone.",
+          "points": [
+            "Alice and Bob both read balance 500 at version 3. Neither holds anything in the database.",
+            "Whoever writes second names version 3 in the `WHERE` clause, which no longer matches the row."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "The database tells the second writer that it lost, so the app can re-read and retry.",
+          "points": [
+            "Without the version check, Bob's write of 450 would overwrite Alice's 400 and cause a {{lost update}}.",
+            "The cost is a retry in the app; no one waits on the database while a form is open."
+          ],
+          "takeaway": "Optimistic locking trades a rare retry for never making anyone wait."
+        }
+      ],
+      "scene": {
+        "title": "Read, write, stale write, retry",
+        "nodes": [
+          {
+            "id": "alice",
+            "label": "Alice",
+            "sub": "withdraws 100",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "bob",
+            "label": "Bob",
+            "sub": "withdraws 50",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "db",
+            "label": "accounts row",
+            "sub": "acc-1001: 500, v3",
+            "kind": "store",
+            "col": 2,
+            "row": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "alice",
+            "to": "db"
+          },
+          {
+            "from": "bob",
+            "to": "db"
+          }
+        ],
+        "steps": [
+          {
+            "lead": "Alice reads the row, and the database returns its balance and version.",
+            "points": [
+              "No lock is kept: Bob can read the same row a moment later."
+            ],
+            "focus": [
+              "alice",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "db",
+                "to": "alice",
+                "label": "500, v3",
+                "reply": true
+              }
+            ],
+            "wire": {
+              "from": "db",
+              "to": "alice",
+              "moving": "one row, 2 fields",
+              "form": "a Python tuple",
+              "carriedBy": "a SQL SELECT on the connection",
+              "payload": {
+                "balance": 500,
+                "version": 3
+              }
+            }
+          },
+          {
+            "lead": "Bob reads the same row and gets the same answer.",
+            "points": [
+              "Both now hold version 3, and both think the balance is 500."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "db",
+                "to": "bob",
+                "label": "500, v3",
+                "reply": true
+              }
+            ],
+            "wire": {
+              "from": "db",
+              "to": "bob",
+              "moving": "one row, 2 fields",
+              "form": "a Python tuple",
+              "carriedBy": "a SQL SELECT on the connection",
+              "payload": {
+                "balance": 500,
+                "version": 3
+              }
+            }
+          },
+          {
+            "lead": "Alice writes 400 and names version 3, so the row matches and the database accepts it.",
+            "points": [
+              "The database reports one changed row, and the version moves to 4."
+            ],
+            "focus": [
+              "alice",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "alice",
+                "to": "db",
+                "label": "400, WHERE v3"
+              }
+            ],
+            "set": {
+              "db": {
+                "sub": "acc-1001: 400, v4",
+                "status": "done"
+              }
+            },
+            "wire": {
+              "from": "alice",
+              "to": "db",
+              "moving": "one UPDATE, 1 row matched",
+              "form": "SQL text",
+              "carriedBy": "a SQL statement on the connection",
+              "payload": "UPDATE accounts SET balance = 400, version = 4\nWHERE id = 'acc-1001' AND version = 3;",
+              "lang": "sql"
+            }
+          },
+          {
+            "lead": "Bob writes 450 naming version 3, but the row is at v4, so no row matches.",
+            "points": [
+              "He gets a row count of 0 back. Nothing is written, and his balance is not 450 anymore."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "bob",
+                "to": "db",
+                "label": "450, WHERE v3",
+                "failed": true
+              }
+            ],
+            "set": {
+              "bob": {
+                "sub": "0 rows: stale",
+                "status": "failed"
+              }
+            },
+            "wire": {
+              "from": "bob",
+              "to": "db",
+              "moving": "one UPDATE, 0 rows matched",
+              "form": "SQL text",
+              "carriedBy": "a SQL statement on the connection",
+              "payload": "UPDATE accounts SET balance = 450, version = 4\nWHERE id = 'acc-1001' AND version = 3;",
+              "lang": "sql"
+            }
+          },
+          {
+            "lead": "Bob's app re-reads the row, sees 400 at version 4, and writes 350 with that version.",
+            "points": [
+              "The final balance is 350 at version 5: both withdrawals kept."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "db",
+                "to": "bob",
+                "label": "400, v4",
+                "reply": true
+              },
+              {
+                "from": "bob",
+                "to": "db",
+                "label": "350, WHERE v4"
+              }
+            ],
+            "set": {
+              "bob": {
+                "sub": "retried: 350",
+                "status": "done"
+              },
+              "db": {
+                "sub": "acc-1001: 350, v5",
+                "status": "done"
+              }
+            },
+            "wire": {
+              "from": "bob",
+              "to": "db",
+              "moving": "one UPDATE, 1 row matched",
+              "form": "SQL text",
+              "carriedBy": "a SQL statement on the connection",
+              "payload": "UPDATE accounts SET balance = 350, version = 5\nWHERE id = 'acc-1001' AND version = 4;",
+              "lang": "sql"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pessimistic",
+      "title": "Pessimistic: take the row lock first",
+      "blocks": [
+        {
+          "label": "What it does",
+          "lead": "The first editor takes a {{row lock|lock}} while reading, so the second editor waits for it.",
+          "points": [
+            "In PostgreSQL, `SELECT ... FOR UPDATE` holds the row until the transaction ends, and other writers and lockers of that row wait.",
+            "When the lock is released, the waiting query returns the row as it is then, not as it was when it started waiting."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "Nothing is ever rejected, but the second editor's request is held until the first one commits.",
+          "points": [
+            "The same {{lost update}} cannot happen, because Bob reads only after Alice has written.",
+            "The cost is waiting: if Alice's transaction stays open for a long time, Bob's request waits as long."
+          ],
+          "takeaway": "Pessimistic locking trades waiting for never needing a retry."
+        }
+      ],
+      "scene": {
+        "title": "Lock, wait, write, then read",
+        "nodes": [
+          {
+            "id": "alice",
+            "label": "Alice",
+            "sub": "withdraws 100",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "bob",
+            "label": "Bob",
+            "sub": "withdraws 50",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "db",
+            "label": "accounts row",
+            "sub": "acc-1001: 500, v3",
+            "kind": "store",
+            "col": 2,
+            "row": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "alice",
+            "to": "db"
+          },
+          {
+            "from": "bob",
+            "to": "db"
+          }
+        ],
+        "steps": [
+          {
+            "lead": "Alice reads the row with `FOR UPDATE`, so the database locks it for her transaction.",
+            "points": [
+              "The row is still 500 at version 3, and it is now marked as held by Alice."
+            ],
+            "focus": [
+              "alice",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "db",
+                "to": "alice",
+                "label": "500, v3",
+                "reply": true
+              }
+            ],
+            "set": {
+              "db": {
+                "sub": "acc-1001: Alice"
+              }
+            },
+            "wire": {
+              "from": "db",
+              "to": "alice",
+              "moving": "one row, 2 fields",
+              "form": "a Python tuple",
+              "carriedBy": "a SQL SELECT ... FOR UPDATE on the connection",
+              "payload": "SELECT balance, version FROM accounts\nWHERE id = 'acc-1001' FOR UPDATE;",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "Bob asks for the same row with `FOR UPDATE` and has to wait.",
+            "points": [
+              "In PostgreSQL his query is held until Alice ends her transaction. SQLite refused him at once with `database is locked` instead."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "bob",
+                "to": "db",
+                "label": "FOR UPDATE",
+                "failed": true
+              }
+            ],
+            "set": {
+              "bob": {
+                "sub": "waiting"
+              }
+            },
+            "wire": {
+              "from": "bob",
+              "to": "db",
+              "moving": "one SELECT, held, 0 rows so far",
+              "form": "SQL text",
+              "carriedBy": "a SQL SELECT ... FOR UPDATE, waiting on the server",
+              "payload": "SELECT balance, version FROM accounts\nWHERE id = 'acc-1001' FOR UPDATE;",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "Alice writes 400 and commits, which releases the lock.",
+            "points": [
+              "The version moves to 4 and the row is free for the next query."
+            ],
+            "focus": [
+              "alice",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "alice",
+                "to": "db",
+                "label": "400, commit"
+              }
+            ],
+            "set": {
+              "db": {
+                "sub": "acc-1001: 400, v4",
+                "status": "done"
+              },
+              "bob": {
+                "sub": "waiting"
+              }
+            },
+            "wire": {
+              "from": "alice",
+              "to": "db",
+              "moving": "one UPDATE, then COMMIT",
+              "form": "SQL text",
+              "carriedBy": "a SQL statement on the connection",
+              "payload": "UPDATE accounts SET balance = 400, version = 4\nWHERE id = 'acc-1001';\nCOMMIT;",
+              "lang": "sql",
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "Bob's wait ends, and his query returns the row as Alice left it.",
+            "points": [
+              "He reads 400 at version 4, not the 500 he would have seen before the wait."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "db",
+                "to": "bob",
+                "label": "400, v4",
+                "reply": true
+              }
+            ],
+            "set": {
+              "bob": {
+                "sub": "holds the lock: 400"
+              }
+            },
+            "wire": {
+              "from": "db",
+              "to": "bob",
+              "moving": "one row, 2 fields",
+              "form": "a Python tuple",
+              "carriedBy": "the same SQL connection, after the wait",
+              "payload": {
+                "balance": 400,
+                "version": 4
+              },
+              "illustrative": true
+            }
+          },
+          {
+            "lead": "Bob writes 350 and commits, and the row ends at 350 with both withdrawals kept.",
+            "points": [
+              "No row count was 0, so nothing had to be retried."
+            ],
+            "focus": [
+              "bob",
+              "db"
+            ],
+            "move": [
+              {
+                "from": "bob",
+                "to": "db",
+                "label": "350, COMMIT"
+              }
+            ],
+            "set": {
+              "bob": {
+                "sub": "committed: 350",
+                "status": "done"
+              },
+              "db": {
+                "sub": "acc-1001: 350, v5",
+                "status": "done"
+              }
+            },
+            "wire": {
+              "from": "bob",
+              "to": "db",
+              "moving": "one UPDATE, then COMMIT",
+              "form": "SQL text",
+              "carriedBy": "a SQL statement on the connection",
+              "payload": "UPDATE accounts SET balance = 350, version = 5\nWHERE id = 'acc-1001';\nCOMMIT;",
+              "lang": "sql",
+              "illustrative": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "choose",
+      "title": "Which to choose, and when",
+      "blocks": [
+        {
+          "label": "What each costs",
+          "lead": "Optimistic costs a retry when two writers collide; pessimistic costs waiting on every collision.",
+          "points": [
+            "Optimistic holds nothing while a user reads and edits, so it suits forms and long edits where collisions are rare.",
+            "Pessimistic keeps the row for the whole transaction, so it suits short updates on a row that many writers hit at once."
+          ]
+        },
+        {
+          "label": "When each wins",
+          "lead": "Pick by how often two writers meet on one row, and how long the lock would be held.",
+          "points": [
+            "A profile edited in a form, where the user may think for minutes: optimistic.",
+            "A balance changed many times a second in short transactions: pessimistic, with a lock timeout so a stuck holder cannot block everyone."
+          ],
+          "takeaway": "Long think time or rare conflicts: optimistic. Hot rows in short transactions: pessimistic."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "Bob's app forgets to check the version and writes 450 with `WHERE id = 'acc-1001'` alone. What is the balance, and whose withdrawal is lost?",
+      "a": "The balance is 450, because Bob's write replaces Alice's 400. Alice's 100 withdrawal is lost, which is the {{lost update}} the version check prevents."
+    },
+    {
+      "q": "A transfer locks two accounts. Which order should every transaction lock them in, and why?",
+      "a": "The same order everywhere, such as lowest id first. If one transaction locks A then B while another locks B then A, each can wait for the other forever."
+    }
+  ],
+  "references": [
+    {
+      "title": "PostgreSQL: Explicit Locking, row-level locks",
+      "url": "https://www.postgresql.org/docs/current/explicit-locking.html",
+      "note": "What FOR UPDATE blocks, and what a waiting query returns after the lock is released."
+    },
+    {
+      "title": "PostgreSQL: Transaction Isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+      "note": "How read committed and the stricter levels treat a row changed by another transaction."
+    }
+  ]
+}

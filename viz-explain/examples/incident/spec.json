@@ -1,7 +1,7 @@
 {
   "kind": "incident",
   "title": "One slow lookup backs up a whole Flink job",
-  "summary": "Watch one operator turn red, its input buffers fill, and the operator before it turn black, and learn which of the two to fix.",
+  "summary": "Watch one operator turn red, its input buffers fill, and the operator before it turn dark, and learn which of the two to fix.",
   "example": "a job that reads 200 orders a second from Kafka and enriches each one with a database lookup; all numbers are made up for the example",
   "sources": ["https://nightlies.apache.org/flink/flink-docs-stable/"],
   "glossary": {
@@ -13,24 +13,24 @@
   "sections": [
     {
       "id": "what-you-see",
-      "title": "Backpressure: one red operator, black ones before it",
+      "title": "Backpressure: one red operator, dark ones before it",
       "blocks": [
         {
           "label": "What you see",
-          "lead": "In the Flink web UI, Enrich turns red and Source turns black, while Kafka lag climbs.",
+          "lead": "In the Flink web UI, Enrich turns red and Source turns dark, while Kafka lag climbs.",
           "points": [
-            "The UI colours each operator by how its time is spent: blue when idle, red when {{busy}}, black when {{backpressured}}.",
+            "The UI colours each operator by how its time is spent: blue when idle, red when {{busy}}, grey with a black border when {{backpressured}}.",
             "Both look broken, but only one of them is the cause."
           ]
         },
         {
           "label": "The usual mistake",
-          "lead": "The black operator is a victim, not the cause: giving Source more parallelism changes nothing.",
+          "lead": "The dark operator is a victim, not the cause: giving Source more parallelism changes nothing.",
           "points": [
-            "Source is black because it waits for room in Enrich's {{input buffer|input buffers}}.",
-            "Follow the black operators downstream: the first red one after them is the bottleneck."
+            "Source is dark because it waits for room in Enrich's {{input buffer|input buffers}}.",
+            "Follow the dark operators downstream: the first red one after them is the bottleneck."
           ],
-          "takeaway": "Fix the first red operator after the black ones."
+          "takeaway": "Fix the first red operator after the dark ones."
         }
       ],
       "scene": {
@@ -54,7 +54,7 @@
           "max": 100,
           "series": [
             { "name": "Enrich busy", "tone": "busy", "values": [40, 100, 100, 100, 100, 40] },
-            { "name": "Source bp", "tone": "backpressured", "values": [0, 0, 50, 50, 50, 0] }
+            { "name": "Source bp", "tone": "backpressured", "values": [0, 0, 60, 60, 60, 0] }
           ]
         },
         "steps": [
@@ -94,11 +94,11 @@
           {
             "lead": "All four input buffers are full, so Source has nowhere to send.",
             "points": [
-              "Source now waits half of each second for a free buffer: it turns black, 50% {{backpressured}}.",
+              "Source now waits 600 ms of each second for a free buffer: it turns dark, 60% {{backpressured}}.",
               "It is not slow itself: its own work still takes 10% of each second."
             ],
             "focus": ["source"],
-            "set": { "source": { "backpressured": 50, "busy": 10, "sub": "bp 50%" } },
+            "set": { "source": { "backpressured": 60, "busy": 10, "sub": "bp 60%" } },
             "edges": { "source>enrich": { "buffer": 4, "flow": 0.4 }, "kafka>source": { "flow": 0.4 } },
             "move": [{ "from": "source", "to": "enrich", "label": "full", "failed": true }],
             "wire": {
@@ -106,7 +106,7 @@
               "moving": "nothing: every {{input buffer}} of Enrich is full",
               "form": "4 of 4 buffers holding unread orders",
               "carriedBy": "Flink's network stack, waiting for a free buffer",
-              "payload": { "backPressuredTimeMsPerSecond": 500, "busyTimeMsPerSecond": 100, "buffers free": 0 },
+              "payload": { "backPressuredTimeMsPerSecond": 600, "busyTimeMsPerSecond": 100, "buffers free": 0 },
               "illustrative": true
             }
           },
@@ -128,7 +128,7 @@
           {
             "lead": "12:05. The back pressure tab confirms it: Source HIGH, Enrich OK.",
             "points": [
-              "The tab rates waiting time: OK up to 10%, LOW up to 50%, HIGH above. Source at 50% shows LOW to HIGH as it fluctuates.",
+              "The tab rates waiting time: OK up to 10%, LOW up to 50%, HIGH above. Source waits 60% of the time: HIGH.",
               "Enrich shows OK because it never waits: it is busy. That is how to tell the cause from its victims."
             ],
             "focus": ["source", "enrich"],
@@ -136,7 +136,7 @@
               "moving": "nothing new; the job stays in this state",
               "form": "the REST answer the web UI draws",
               "carriedBy": "`GET /jobs/<id>/vertices/<id>/backpressure`",
-              "payload": { "vertex": "Source", "backpressure-level": "high", "subtasks": [{ "subtask": 0, "ratio": 0.5, "busyRatio": 0.1 }] },
+              "payload": { "vertex": "Source", "backpressure-level": "high", "subtasks": [{ "subtask": 0, "ratio": 0.6, "busyRatio": 0.1 }] },
               "illustrative": true
             }
           },
@@ -146,7 +146,7 @@
               "With `AsyncDataStream`, Enrich keeps up to 10 lookups in flight, so 10 ms each still allows 1,000 orders a second.",
               "Its buffers drain, Source turns blue again, and Kafka lag falls back to 0."
             ],
-            "takeaway": "Busy red is the cause; black before it is the symptom.",
+            "takeaway": "Busy red is the cause; dark before it is the symptom.",
             "focus": ["enrich"],
             "set": { "enrich": { "busy": 40, "sub": "busy 40%" }, "source": { "backpressured": 0, "busy": 20, "sub": "bp 0%" }, "kafka": { "sub": "lag 0" }, "db": { "status": "" } },
             "edges": { "source>enrich": { "buffer": 1, "flow": 0.8 }, "kafka>source": { "flow": 0.8 }, "enrich>sink": { "flow": 0.8 } },
@@ -165,7 +165,7 @@
     }
   ],
   "questions": [
-    { "q": "Sink turns red and Enrich turns black. Which operator do you change?", "a": "Sink: it is the first busy operator after the backpressured ones. Enrich only waits for room in Sink's buffers." },
+    { "q": "Sink turns red and Enrich turns dark. Which operator do you change?", "a": "Sink: it is the first busy operator after the backpressured ones. Enrich only waits for room in Sink's buffers." },
     { "q": "You double Source's parallelism during the incident. What happens to Kafka lag?", "a": "Nothing changes: Enrich still handles 100 orders a second, so the extra Source subtasks just wait as well." },
     { "q": "Every operator is blue, yet lag grows. What would you check?", "a": "Whether Source itself reads too slowly, for example too few Kafka partitions or a small fetch size: nothing downstream is waiting or busy." }
   ],

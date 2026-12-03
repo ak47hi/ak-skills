@@ -79,7 +79,7 @@ def _read_source(f, base):
     f["start"] = a
     f["text"] = "\n".join(lines[a - 1:b]).expandtabs(4)
     f.setdefault("path", Path(f["from"]).name)
-    f.setdefault("lang", Path(f["path"]).suffix.lstrip(".") or "text")
+    f.setdefault("lang", Path(f["from"]).suffix.lstrip(".") or Path(f["path"]).suffix.lstrip(".") or "text")
 
 
 def load_spec(path):

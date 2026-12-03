@@ -43,13 +43,19 @@ Gather first:
 1. `git diff BASE...HEAD --stat`, then the diff of the files that change behaviour. Skip renames, formatting
    and tests unless they are the point.
 2. Find the one input whose path the change alters (the case the PR fixes, or the new feature's input).
-3. Run it on the base commit and on the head commit if you can; capture both outputs. If you cannot run
-   it, read both versions carefully and mark the wires `illustrative`.
+3. Run it on the base commit and on the head commit if you can; capture both outputs. Without touching the
+   repository: `git show BASE:path/file.py > harness/old/file.py` and the same for HEAD into
+   `harness/new/`, then trace each with `--path harness/old` and `--path harness/new`. Code that reads
+   the clock, the network or randomness needs a small driver module in `harness/` that builds the object
+   with a fake clock or a fixed seed and calls it; trace the driver. If you cannot run it, read both
+   versions carefully and mark the wires `illustrative`.
 
 Plan: section 1 "Before: <input> on the old code" (scene with the base version, `"rev": "<base sha>"`),
 section 2 "After: what the change does differently" (scene with the head version). Put the steps that
 differ at the same step numbers in both scenes so the reader can compare them. In `trace`, show the input
-and the new output, and say in `outputNote` what the old output was.
+and the new output, and the old output in `trace.before` (drawn as "What came out before the
+change"). The misconception to name is the old behaviour ("a burst at a window edge can pass twice the
+limit").
 
 ## topic
 
@@ -111,6 +117,11 @@ move, a retry, a queue filling up with `sub` showing its depth).
 **For:** "X vs Y", "when should I use A or B". **One step:** the same example at the same point, in each
 option.
 
+Gather first: one shared example small enough to run both ways (two users, one row); a run of each
+option on it where you can; the official docs page for each option; and the one case that flips the
+choice. The check requires the option scenes to have the same boxes in the same places and the same
+number of steps.
+
 Plan: one section per option, each with a scene of the same nodes in the same places and the same number
 of steps, so step 3 of A lines up with step 3 of B. A last section without a scene says which to choose and
 when, as blocks (what it costs, when it wins).
@@ -153,6 +164,10 @@ first:
 - **SQL:** run the query on a local or seed database and keep the rows.
 - **Command-line tools** (git, docker, kubectl against a local cluster): run the commands in a throwaway
   folder under your output folder and keep their output, such as real commit hashes.
+
+If you can only run a stand-in (SQLite for a page about PostgreSQL, a local mock for a cloud service),
+keep the values the stand-in shares with the real system as observed, mark the steps where the two behave
+differently `illustrative`, and say in the text which system the run used.
 
 Before running anything, read what it does: only run code you trust, with inputs that cause no side effects
 outside the machine (no payments, no emails, no writes to shared systems). If you cannot run the code,

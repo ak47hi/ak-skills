@@ -46,7 +46,9 @@ const problems = [];
 const browser = await pw.chromium.launch();
 for (const theme of ['dark', 'light']) {
   for (const width of widths) {
-    const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' });
+    // One pass runs with motion on, so the animations themselves are exercised; the rest use reduced motion and still frames.
+    const live = theme === 'dark' && width === widths[0];
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: live ? 'no-preference' : 'reduce' });
     const p = await ctx.newPage();
     const errors = [];
     p.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(m.text()); });
@@ -81,7 +83,8 @@ for (const theme of ['dark', 'light']) {
     for (let s = 0; s < stageCount; s++) {
       const n = await p.evaluate(i => window.__vizExplain.stages[i].count, s);
       for (let k = 0; k < n; k++) {
-        await p.evaluate(([i, j]) => window.__vizExplain.stages[i].go(j, false), [s, k]);
+        await p.evaluate(([i, j, a]) => window.__vizExplain.stages[i].go(j, a), [s, k, live && k > 0]);
+        if (live && k > 0) await p.waitForTimeout(1000);
         const geo = await p.evaluate(i => {
           const st = window.__vizExplain.stages[i].el; const out = [];
           const svg = st.querySelector('.diagram svg');
@@ -95,6 +98,8 @@ for (const theme of ['dark', 'light']) {
             const plain = boxes.filter(x => !x.g.querySelector('.cell'));
             const sizes = new Set(plain.map(x => Math.round(x.b.width) + 'x' + Math.round(x.b.height)));
             if (sizes.size > 1) out.push(`peer boxes differ in size: ${[...sizes].join(', ')}`);
+            const toks = [...svg.querySelectorAll('.tok')].map(t => t.getBoundingClientRect());
+            for (let a = 0; a < toks.length; a++) for (let c = a + 1; c < toks.length; c++) { const A = toks[a], B = toks[c]; if (A.left < B.right - 2 && B.left < A.right - 2 && A.top < B.bottom - 2 && B.top < A.bottom - 2) out.push('two moving records sit on top of each other'); }
             const vb = svg.viewBox.baseVal;
             svg.querySelectorAll('.tok').forEach(t => { const r = t.getBBox(); const m = t.transform.baseVal.consolidate(); const x = m ? m.matrix.e : 0, y = m ? m.matrix.f : 0; if (x + r.x < 0 || y + r.y < 0 || x + r.x + r.width > vb.width || y + r.y + r.height > vb.height) out.push(`a moving record "${t.textContent}" is outside the diagram`); });
             const labelPx = svg.getBoundingClientRect().width / vb.width * 12;

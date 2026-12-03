@@ -31,6 +31,8 @@ import os
 import sys
 import traceback
 
+sys.dont_write_bytecode = True  # leave no __pycache__ in the code being traced
+
 MAX_STR, MAX_ITEMS, MAX_NEST = 200, 20, 4
 
 

@@ -22,9 +22,9 @@ checks it. Fields not listed here are ignored. `examples/code-walkthrough/spec.j
 | `title` | yes | At most 12 words, named the way a reader would search for it |
 | `summary` | yes | One sentence: what the reader will understand at the end |
 | `example` | no | The running example in one line, shown under the summary |
-| `trace` | for `code-walkthrough`, `pr-change`, `algorithm` | `{ "input": ..., "output": ..., "inputNote": "...", "outputNote": "..." }`, drawn as "What goes in" and "What comes out" cards. Values may be JSON or a string (then give `inputLang`/`outputLang`, such as `"text"` or `"sql"`) |
-| `sources` | when there are references | URLs the references and block sources must start with: a docs site prefix such as `["https://docs.python.org/3/"]`, or whole page URLs |
-| `glossary` | yes, in practice | `{ "term": "one or two plain sentences" }`. Keys are matched without case |
+| `trace` | for `code-walkthrough`, `pr-change`, `algorithm` | `{ "input": ..., "output": ..., "inputNote": "...", "outputNote": "..." }`, drawn as "What goes in" and "What comes out" cards. A `pr-change` adds `before` (and `beforeNote`): what the base commit returned. Values may be JSON or a string (then give `inputLang`/`outputLang`, such as `"text"` or `"sql"`) |
+| `sources` | when there are references (an unused entry is harmless) | URLs the references and block sources must start with: a docs site prefix such as `["https://docs.python.org/3/"]`, or whole page URLs |
+| `glossary` | yes, in practice | `{ "term": "one or two plain sentences, at most 40 words" }`. Keys are matched without case |
 | `sections` | yes | The page, in reading order |
 | `questions` | yes | 2 to 4 `{ "q": "...", "a": "..." }`, folded at the end |
 | `references` | 1 to 5; 0 to 5 for `code-walkthrough`, `pr-change` and `incident`, which link code or the timeline instead | `{ "title": "...", "url": "https://...", "note": "..." }` |
@@ -40,6 +40,8 @@ Every reader-facing text is a string with four inline marks:
   focus or tap. The key must be in `glossary`.
 - `**bold**` for the one phrase that matters, rarely.
 - `[text](https://...)` for a link.
+
+The limits below are what `check.py` enforces; when a prose example elsewhere is longer, the check wins.
 
 A text group is `{ "lead": "...", "points": ["...", "..."], "takeaway": "..." }`. Limits (words; a code
 chip counts as one word, and a term counts as the words it shows):
@@ -77,7 +79,9 @@ chip counts as one word, and a term counts as the words it shows):
 }
 ```
 
-**Nodes.** `id`, `label` (at most 4 words, 28 characters), optional `sub` (a second line in mono, at most 30
+**Nodes.** Every plain box in a scene is as wide as the widest label or sub any box has at any step, and
+every gap as wide as the longest record label or edge label; the width error names the text that sets
+each, so shorten that one. `id`, `label` (at most 4 words, 28 characters), optional `sub` (a second line in mono, at most 30
 characters: a line number, "one JVM", a row count), `kind`, `col` and `row` (whole numbers from 0). The diagram
 must fit about 800 px wide, about 3 columns of boxes: stack the rest in rows. Every plain box in a scene is drawn the same size, so boxes in one row or column line up. Kinds,
 each with its own colour and a legend entry, so a colour always means something:
@@ -113,8 +117,8 @@ extension. Give `text` instead of `from` only for code that is not in a file. `u
 the repository, pinned to a commit; the page adds `#L20-L24` for the step's lines (GitHub style, or GitLab's
 when the url contains "gitlab"). For code that is not in your repository (a standard library, a
 dependency), link the project's own source at the release tag that matches the installed version, such as
-`https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py`; if there is none, leave `url` out and
-accept the warning.
+`https://github.com/python/cpython/blob/v3.14.6/Lib/textwrap.py`; if there is none (a local repository with no remote, a
+scratch file), leave `url` out and accept the warning.
 
 ## Steps
 
@@ -161,7 +165,13 @@ accept the warning.
 | `illustrative` | when made up | `true` shows an "Illustrative" badge. Use it for every value not observed in a real run or stated in the docs |
 
 When nothing moves, the wire still says so, and shows what sits where: queue depths, a held lock, an empty
-buffer.
+buffer. In a walkthrough, a closing summary step points its `code` at the line that produced the final
+output (the last `return`).
+
+One move per edge per step reads best. Several moves on one edge are spread across it, side by side, but
+a request and its reply are clearer as two steps.
+
+A table that grows (`set` gives it more cells later) is drawn at its largest size from the first step.
 
 ## Live systems: busy and backpressure heat, buffers, flow, a chart
 

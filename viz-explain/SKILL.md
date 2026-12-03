@@ -38,7 +38,8 @@ see their options.
    pass every check; copy the shape of the one nearest your kind: `code-walkthrough/` (real code, real
    trace), `topic/`, `algorithm/` (a table with pointers, the code beside it), `system-flow/` (no system to
    run, so every value is marked illustrative), `incident/` (a bottleneck turning red and backpressure
-   spreading upstream, with flowing records, filling buffers and a chart).
+   spreading upstream, with flowing records, filling buffers and a chart), `pr-change/` (one input on the
+   base code, then the head code).
 5. **Check and build until clean.**
    `python3 scripts/build.py OUT.json -o OUT.html`
    It runs every rule first and prints each problem with what to write instead. Fix them all and run it
@@ -67,7 +68,7 @@ see their options.
 - Link code to the repository at a commit sha, not a branch, so line anchors stay right.
 - No questions between steps. 2 to 4 optional questions go at the end, and they ask the reader to apply the
   idea to a new case.
-- Mark a term the first time each section uses it: `{{term}}` or `{{term|shown form}}`, and explain it in
+- Mark a term on its first use in every section that uses it: `{{term}}` or `{{term|shown form}}`, and explain it in
   `glossary` in one or two sentences that use the running example.
 - Payloads: at most 16 lines of 64 characters (JSON is laid out at 48). Show the fields that matter and write `"...": "3 more"`.
 - Keep secrets out: no tokens, keys, customer data or internal hostnames in payloads. Use made-up values of

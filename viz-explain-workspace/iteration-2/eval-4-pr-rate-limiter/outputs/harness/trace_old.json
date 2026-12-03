@@ -1,0 +1,893 @@
+{
+  "call": "driver:run",
+  "input": {
+    "args": [
+      "old",
+      3,
+      10.0,
+      [
+        9.5,
+        9.6,
+        9.7,
+        10.1,
+        10.2,
+        10.3
+      ]
+    ],
+    "kwargs": {}
+  },
+  "output": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "error": null,
+  "truncated": false,
+  "events": [
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "RateLimiter",
+      "file": "limiter.py",
+      "line": 5,
+      "from_line": 5,
+      "args": {}
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "RateLimiter",
+      "file": "limiter.py",
+      "line": 12,
+      "value": null
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "__init__",
+      "file": "limiter.py",
+      "line": 6,
+      "from_line": 14,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter"
+        },
+        "limit": 3,
+        "window": 10.0,
+        "clock": {
+          "__type__": "function",
+          "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+        }
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "__init__",
+      "file": "limiter.py",
+      "line": 10,
+      "value": null
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {}
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 9.5
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 9.5,
+        "start": 0.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.5,
+        "start": 0.0,
+        "times": []
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 9.5,
+        "start": 0.0,
+        "times": []
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 9.5,
+        "start": 0.0,
+        "times": []
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {
+            "ana": [
+              9.5
+            ]
+          }
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 9.6
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 9.6,
+        "start": 0.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.6,
+        "start": 0.0,
+        "times": [
+          9.5
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.6,
+        "start": 0.0,
+        "times": [
+          9.5
+        ],
+        "t": 9.5
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 9.6,
+        "start": 0.0,
+        "times": [
+          9.5
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 9.6,
+        "start": 0.0,
+        "times": [
+          9.5
+        ]
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {
+            "ana": [
+              9.5,
+              9.6
+            ]
+          }
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 9.7
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0,
+        "times": [
+          9.5,
+          9.6
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0,
+        "times": [
+          9.5,
+          9.6
+        ],
+        "t": 9.5
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0,
+        "times": [
+          9.5,
+          9.6
+        ],
+        "t": 9.6
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0,
+        "times": [
+          9.5,
+          9.6
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 9.7,
+        "start": 0.0,
+        "times": [
+          9.5,
+          9.6
+        ]
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {
+            "ana": [
+              9.5,
+              9.6,
+              9.7
+            ]
+          }
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 10.1
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": [
+          9.5,
+          9.6,
+          9.7
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": [
+          9.5,
+          9.6,
+          9.7
+        ],
+        "t": 9.5
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": [
+          9.5,
+          9.6,
+          9.7
+        ],
+        "t": 9.6
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": [
+          9.5,
+          9.6,
+          9.7
+        ],
+        "t": 9.7
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": []
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 10.1,
+        "start": 10.0,
+        "times": []
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {
+            "ana": [
+              10.1
+            ]
+          }
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 10.2
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 10.2,
+        "start": 10.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.2,
+        "start": 10.0,
+        "times": [
+          10.1
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.2,
+        "start": 10.0,
+        "times": [
+          10.1
+        ],
+        "t": 10.1
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 10.2,
+        "start": 10.0,
+        "times": [
+          10.1
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 10.2,
+        "start": 10.0,
+        "times": [
+          10.1
+        ]
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    },
+    {
+      "event": "call",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 12,
+      "from_line": 15,
+      "args": {
+        "self": {
+          "__type__": "RateLimiter",
+          "limit": 3,
+          "window": 10.0,
+          "clock": {
+            "__type__": "function",
+            "repr": "<function run.<locals>.<lambda> at 0x1076ee350>"
+          },
+          "hits": {
+            "ana": [
+              10.1,
+              10.2
+            ]
+          }
+        },
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 13,
+      "locals": {
+        "user": "ana"
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 14,
+      "locals": {
+        "user": "ana",
+        "now": 10.3
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 15,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0,
+        "times": [
+          10.1,
+          10.2
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0,
+        "times": [
+          10.1,
+          10.2
+        ],
+        "t": 10.1
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 16,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0,
+        "times": [
+          10.1,
+          10.2
+        ],
+        "t": 10.2
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 17,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0,
+        "times": [
+          10.1,
+          10.2
+        ]
+      }
+    },
+    {
+      "event": "line",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 19,
+      "locals": {
+        "user": "ana",
+        "now": 10.3,
+        "start": 10.0,
+        "times": [
+          10.1,
+          10.2
+        ]
+      }
+    },
+    {
+      "event": "return",
+      "depth": 1,
+      "func": "allow",
+      "file": "limiter.py",
+      "line": 20,
+      "value": true
+    }
+  ]
+}

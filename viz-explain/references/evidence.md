@@ -30,3 +30,13 @@ Sorva, Karavirta and Malmi, "A review of generic program visualization systems f
 education", ACM TOCE (2013); Guo, "Online Python Tutor", SIGCSE (2013); Victor, "Learnable Programming"
 (2012); Adesope, Trevisan and Sundararajan, "Rethinking the use of tests", Review of Educational Research
 (2017); Szpunar, Khan and Schacter, PNAS (2013); W3C, WCAG 2.2.
+
+## Animation for live systems
+
+| Rule | Evidence |
+| --- | --- |
+| Busy and backpressure colours follow the Flink web UI | The UI blends idle blue toward busy red by the busy share, then toward grey by the backpressured share, and draws a black border when backpressured; the back pressure tab rates waiting time OK up to 10%, LOW up to 50%, HIGH above (Flink docs, "Monitoring back pressure", and the web UI source). This runtime uses darker steps of the same model so white labels stay readable, and adds the OK/LOW/HIGH word so colour never carries the meaning alone. |
+| Queues are a few slots; stalled records wait visibly | Sam Rose's visual essays on queueing and load balancing draw a queue as a row of slots and show what waits and what is dropped; they moved their simulations to SVG, which handles this many moving dots. |
+| One small diagram per idea, built up one mechanic at a time | Red Blob Games (Amit Patel) and Nicky Case's explorables. |
+| A Pause motion button, still dots under reduced motion | WCAG 2.2.2 requires a way to pause anything that moves on its own for more than 5 seconds; 2.3.3 covers reduced motion. |
+| Native Web Animations and SVG, no library | The Web Animations API, `color-mix()` and same-document View Transitions are Baseline in current browsers; a library adds size and licence questions without adding what this runtime needs. |
