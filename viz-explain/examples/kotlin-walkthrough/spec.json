@@ -1,0 +1,563 @@
+{
+  "kind": "code-walkthrough",
+  "title": "How retry() decides how long to wait between attempts",
+  "summary": "Follow one call that fails twice through `retry()` and see where each wait of 100 ms and 200 ms is computed, and where it is written down.",
+  "example": "`retry(5)` in `main()`, where the fake call answers `null` on attempts 1 and 2 and `\"200 OK\"` on attempt 3, traced by running the code",
+  "trace": {
+    "input": {
+      "maxAttempts": 5,
+      "call": "returns null when n < 3, otherwise \"200 OK\""
+    },
+    "inputNote": "The fake call from `main()`, unchanged. The file is not edited: the probe lines live in a copy under `harness/`.",
+    "output": {
+      "value": "200 OK",
+      "log": [
+        {
+          "number": 1,
+          "waitMs": 100,
+          "ok": false
+        },
+        {
+          "number": 2,
+          "waitMs": 200,
+          "ok": false
+        },
+        {
+          "number": 3,
+          "waitMs": 0,
+          "ok": true
+        }
+      ]
+    },
+    "outputNote": "Values from a real run of the probed copy with `scripts/probes.py`. The unprobed file prints the same line: `200 OK after 3 attempts: [Attempt(number=1, waitMs=100, ok=false), Attempt(number=2, waitMs=200, ok=false), Attempt(number=3, waitMs=0, ok=true)]`."
+  },
+  "glossary": {
+    "backoff": "A wait that grows after each failed attempt, so a struggling service gets more room with every retry. Here the wait doubles: 100 ms, then 200 ms.",
+    "cap": "An upper limit on the wait. `capMs` is 1000, so no wait in this file ever goes above one second.",
+    "shl": "Kotlin's infix shift-left operator. `100 shl 1` is 200, so shifting by `attempt - 1` doubles the base wait once per attempt."
+  },
+  "sections": [
+    {
+      "id": "one-run",
+      "title": "One run of retry(5): the waits, attempt by attempt",
+      "blocks": [
+        {
+          "label": "What the run does",
+          "lead": "`main()` calls `retry(5)` with a fake call that answers `null` until attempt 3.",
+          "points": [
+            "Each failed attempt asks `backoffMs()` for its {{backoff}} and writes that wait into `log`.",
+            "The loop never pauses: the waits are recorded, and the next attempt starts straight after."
+          ]
+        },
+        {
+          "label": "Why it matters",
+          "lead": "The recorded waits are 100 ms and 200 ms, 300 ms in total, yet no code waits for them.",
+          "points": [
+            "A reader who expects `retry()` to pause will be surprised: it only computes the number."
+          ],
+          "takeaway": "`retry()` decides the wait; whoever uses the log has to spend it."
+        }
+      ],
+      "scene": {
+        "title": "Attempts 1 to 3 through retry()",
+        "nodes": [
+          {
+            "id": "main",
+            "label": "main()",
+            "sub": "line 24",
+            "kind": "actor",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "retry",
+            "label": "retry()",
+            "sub": "line 8",
+            "kind": "service",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "call",
+            "label": "fake call",
+            "sub": "line 24",
+            "kind": "service",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "backoff",
+            "label": "backoffMs()",
+            "sub": "line 5",
+            "kind": "service",
+            "col": 2,
+            "row": 2
+          },
+          {
+            "id": "log",
+            "label": "log",
+            "sub": "empty list",
+            "kind": "state",
+            "col": 1,
+            "row": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "main",
+            "to": "retry"
+          },
+          {
+            "from": "retry",
+            "to": "call"
+          },
+          {
+            "from": "retry",
+            "to": "backoff"
+          },
+          {
+            "from": "retry",
+            "to": "log"
+          }
+        ],
+        "code": {
+          "from": "Retry.kt"
+        },
+        "steps": [
+          {
+            "lead": "`main()` calls `retry(5)` and passes the fake call as the lambda.",
+            "points": [
+              "The lambda answers `null` while `n` is below 3, and `\"200 OK\"` after that."
+            ],
+            "focus": [
+              "main",
+              "retry"
+            ],
+            "move": [
+              {
+                "from": "main",
+                "to": "retry",
+                "label": "retry(5)"
+              }
+            ],
+            "code": {
+              "lines": "24"
+            },
+            "wire": {
+              "from": "main",
+              "to": "retry",
+              "moving": "one `Int` and one lambda",
+              "form": "an `Int` argument and a function value",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "maxAttempts": 5
+              }
+            }
+          },
+          {
+            "lead": "The loop starts at `n = 1` and asks the fake call for an answer.",
+            "points": [
+              "`call(n)` is the only place the code learns whether the attempt worked."
+            ],
+            "focus": [
+              "retry",
+              "call"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "call",
+                "label": "n = 1"
+              }
+            ],
+            "code": {
+              "lines": "10-11"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "call",
+              "moving": "one `Int`, 1",
+              "form": "an `Int` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "n": 1
+              }
+            }
+          },
+          {
+            "lead": "The fake call answers `null`, so the attempt has failed.",
+            "points": [
+              "`n < 3` is true for `n = 1`, so the lambda returns `null` on line 24."
+            ],
+            "focus": [
+              "call",
+              "retry"
+            ],
+            "move": [
+              {
+                "from": "call",
+                "to": "retry",
+                "label": "null",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "24"
+            },
+            "wire": {
+              "from": "call",
+              "to": "retry",
+              "moving": "one `null`, nothing else",
+              "form": "a nullable `String?` value, set to `null`",
+              "carriedBy": "the lambda's return value",
+              "payload": {
+                "result": null
+              }
+            }
+          },
+          {
+            "lead": "`retry()` asks `backoffMs()` how long to wait after attempt 1.",
+            "points": [
+              "Line 16 passes the attempt number, `1`, and nothing else: the wait depends on the attempt alone."
+            ],
+            "focus": [
+              "retry",
+              "backoff"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "backoff",
+                "label": "attempt 1"
+              }
+            ],
+            "code": {
+              "lines": "16"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "backoff",
+              "moving": "one `Int`, 1",
+              "form": "an `Int` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "attempt": 1
+              }
+            }
+          },
+          {
+            "lead": "`backoffMs(1)` returns 100 ms, the base wait.",
+            "points": [
+              "`100 shl 0` is still 100, and `minOf(1000, 100)` keeps it at 100."
+            ],
+            "focus": [
+              "backoff",
+              "retry"
+            ],
+            "move": [
+              {
+                "from": "backoff",
+                "to": "retry",
+                "label": "100 ms",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "5-6"
+            },
+            "wire": {
+              "from": "backoff",
+              "to": "retry",
+              "moving": "one `Long`, 100",
+              "form": "a `Long` return value, in milliseconds",
+              "carriedBy": "the expression body on line 6, returned",
+              "payload": {
+                "waitMs": 100
+              }
+            }
+          },
+          {
+            "lead": "The attempt is written into `log` with its wait of 100 ms.",
+            "points": [
+              "Nothing pauses here. The loop goes on to the next value of `n` at once."
+            ],
+            "focus": [
+              "retry",
+              "log"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "log",
+                "label": "Attempt 1, 100 ms"
+              }
+            ],
+            "set": {
+              "log": {
+                "sub": "1 entry"
+              }
+            },
+            "code": {
+              "lines": "17"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "log",
+              "moving": "one `Attempt` record",
+              "form": "a data class in a `MutableList`",
+              "carriedBy": "the `+=` on line 17",
+              "payload": {
+                "number": 1,
+                "waitMs": 100,
+                "ok": false
+              }
+            }
+          },
+          {
+            "lead": "Attempt 2 also answers `null`, so the loop asks for a second wait.",
+            "points": [
+              "The loop on line 10 moves to `n = 2`. The probe run recorded `gotValue: false` for it."
+            ],
+            "focus": [
+              "retry",
+              "backoff"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "backoff",
+                "label": "attempt 2"
+              }
+            ],
+            "code": {
+              "lines": "16"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "backoff",
+              "moving": "one `Int`, 2",
+              "form": "an `Int` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "attempt": 2
+              }
+            }
+          },
+          {
+            "lead": "`backoffMs(2)` doubles the base: `100 shl 1` is 200 ms.",
+            "points": [
+              "The shift by `attempt - 1` is what makes the wait grow, one doubling per attempt."
+            ],
+            "focus": [
+              "backoff",
+              "retry"
+            ],
+            "move": [
+              {
+                "from": "backoff",
+                "to": "retry",
+                "label": "200 ms",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "5-6"
+            },
+            "wire": {
+              "from": "backoff",
+              "to": "retry",
+              "moving": "one `Long`, 200",
+              "form": "a `Long` return value, in milliseconds",
+              "carriedBy": "the expression body on line 6, returned",
+              "payload": {
+                "waitMs": 200
+              }
+            }
+          },
+          {
+            "lead": "The second attempt is written into `log` with a wait of 200 ms.",
+            "points": [
+              "`log` now holds two failed attempts, and still nothing has paused."
+            ],
+            "focus": [
+              "retry",
+              "log"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "log",
+                "label": "Attempt 2, 200 ms"
+              }
+            ],
+            "set": {
+              "log": {
+                "sub": "2 entries"
+              }
+            },
+            "code": {
+              "lines": "17"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "log",
+              "moving": "one `Attempt` record",
+              "form": "a data class in a `MutableList`",
+              "carriedBy": "the `+=` on line 17",
+              "payload": {
+                "number": 2,
+                "waitMs": 200,
+                "ok": false
+              }
+            }
+          },
+          {
+            "lead": "On attempt 3 `retry()` calls the fake call again, and this time it answers.",
+            "points": [
+              "`n` is now 3, so `n < 3` is false and the lambda returns `\"200 OK\"`."
+            ],
+            "focus": [
+              "retry",
+              "call"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "call",
+                "label": "n = 3"
+              }
+            ],
+            "code": {
+              "lines": "10-11"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "call",
+              "moving": "one `Int`, 3",
+              "form": "an `Int` argument",
+              "carriedBy": "a function call in the same thread",
+              "payload": {
+                "n": 3
+              }
+            }
+          },
+          {
+            "lead": "The fake call returns `\"200 OK\"`, so `retry()` takes the success branch.",
+            "points": [
+              "No `backoffMs()` call follows, because the success branch returns before line 16."
+            ],
+            "focus": [
+              "call",
+              "retry"
+            ],
+            "move": [
+              {
+                "from": "call",
+                "to": "retry",
+                "label": "200 OK",
+                "reply": true
+              }
+            ],
+            "code": {
+              "lines": "24"
+            },
+            "wire": {
+              "from": "call",
+              "to": "retry",
+              "moving": "one `String`, 6 characters",
+              "form": "a `String` return value",
+              "carriedBy": "the lambda's return value",
+              "payload": {
+                "result": "200 OK"
+              }
+            }
+          },
+          {
+            "lead": "The success is logged with a 0 ms wait, and `retry()` returns the answer.",
+            "points": [
+              "Line 13 writes `Attempt(3, 0, true)`: a success records no wait at all.",
+              "Line 14 returns the pair, so `main()` receives `200 OK` and three attempts."
+            ],
+            "takeaway": "The wait only enters the log after a failed attempt; the last entry always has `waitMs` 0.",
+            "focus": [
+              "retry",
+              "main"
+            ],
+            "move": [
+              {
+                "from": "retry",
+                "to": "main",
+                "label": "200 OK",
+                "reply": true
+              }
+            ],
+            "set": {
+              "log": {
+                "sub": "3 entries"
+              }
+            },
+            "code": {
+              "lines": "13-14"
+            },
+            "wire": {
+              "from": "retry",
+              "to": "main",
+              "moving": "one pair: the value and the log",
+              "form": "a `Pair` of a `String?` and a `List<Attempt>`",
+              "carriedBy": "the `return` on line 14",
+              "payload": {
+                "value": "200 OK",
+                "log": [
+                  {
+                    "number": 3,
+                    "waitMs": 0,
+                    "ok": true
+                  }
+                ],
+                "...": "2 more"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "what-sets-the-wait",
+      "title": "What sets the wait, and what it does not do",
+      "blocks": [
+        {
+          "label": "How the wait grows",
+          "lead": "A {{backoff}} grows with each attempt: `backoffMs()` doubles the base and stops at the {{cap}}.",
+          "points": [
+            "`baseMs shl (attempt - 1)` works through {{shl}}: 100, 200, then 400 and 800 by the formula (not run here).",
+            "`minOf(capMs, ...)` on line 6 holds the wait at 1000 ms. With the defaults, attempt 5 would ask for 1600 and get 1000."
+          ]
+        },
+        {
+          "label": "What it skips",
+          "lead": "`retry()` never sleeps: the wait goes into `log`, and the loop continues.",
+          "points": [
+            "The file has no `sleep` or `delay` call, so the run in `main()` has no real pauses.",
+            "A caller that needs the pause must wait for `waitMs` itself before the next attempt."
+          ],
+          "takeaway": "The number is a plan that `retry()` writes down; spending it is left to the caller."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "If the call returned `\"200 OK\"` on attempt 1, what would `log` hold?",
+      "a": "One entry, `Attempt(1, 0, true)`. Line 13 writes 0 for any success, and `backoffMs()` is never called on that path."
+    },
+    {
+      "q": "With `maxAttempts = 8` and a call that never succeeds, what is the wait after attempt 6?",
+      "a": "1000 ms. `100 shl 5` is 3200, and `minOf` caps it at `capMs`, which is 1000."
+    },
+    {
+      "q": "Where would a pause go to make the waits real, and what would it sleep for?",
+      "a": "On line 17, before the next pass of the loop: sleep for the `wait` value of that attempt. The last failed attempt has no next pass, so it would not pause."
+    }
+  ],
+  "references": []
+}

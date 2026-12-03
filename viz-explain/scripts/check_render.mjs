@@ -157,17 +157,21 @@ for (const theme of ['dark', 'light']) {
     await ctx.close();
   }
 }
-// One contact sheet per diagram: every step of it in one image, so the whole sequence is reviewed at a glance.
+// Contact sheets: every step of a diagram, four to an image, so the whole sequence is reviewed at a glance.
 if (shots) {
   const files = readdirSync(shots).filter(f => f.startsWith(`light-${widths[0]}-diagram`) && f.endsWith('.png'));
   const byDiagram = {};
   files.forEach(f => { const m = f.match(/diagram(\d+)-step(\d+)\.png$/); if (m) (byDiagram[m[1]] = byDiagram[m[1]] || []).push([+m[2], f]); });
   const sp = await (await browser.newContext({ viewport: { width: 1800, height: 1000 }, deviceScaleFactor: 1 })).newPage();
-  for (const [d, list] of Object.entries(byDiagram)) {
-    list.sort((a, b) => a[0] - b[0]);
+  for (const [d, all] of Object.entries(byDiagram)) {
+    all.sort((a, b) => a[0] - b[0]);
+    // Four steps to a sheet, two by two, so the words stay readable when the image is viewed whole.
+    for (let part = 0; part * 4 < all.length; part++) {
+    const list = all.slice(part * 4, part * 4 + 4);
     const imgs = list.map(([k, f]) => `<figure><figcaption>Step ${k}</figcaption><img src="data:image/png;base64,${readFileSync(join(shots, f)).toString('base64')}"></figure>`).join('');
     await sp.setContent(`<style>body{margin:0;background:#fff;font:600 20px system-ui}main{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}figure{margin:0}img{width:100%;border:1px solid #ccc}figcaption{margin:0 0 4px}</style><main>${imgs}</main>`);
-    await sp.screenshot({ path: join(shots, `sheet-diagram${d}.png`), fullPage: true });
+    await sp.screenshot({ path: join(shots, `sheet-diagram${d}${all.length > 4 ? '-' + 'abc'[part] : ''}.png`), fullPage: true });
+    }
   }
 }
 await browser.close();

@@ -314,30 +314,37 @@ function prose(b, tag = 'div') {
 const KW = {
   python: 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case',
   js: 'async await break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield interface type implements enum readonly private public protected',
-  java: 'abstract assert break case catch class continue default do else enum extends final finally for if implements import instanceof interface native new package private protected public return static super switch synchronized this throw throws try void volatile while var record fun val override object when data suspend func go defer chan select struct map range package type fn let mut impl pub use mod trait match crate self Self where unsafe move ref dyn loop as in',
+  java: 'abstract assert boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while var record yield sealed permits non-sealed',
+  kotlin: 'as break class continue do else for fun if in interface is object package return super this throw try typealias val var when while by catch constructor data enum finally get import init inner lateinit open override private protected public sealed set suspend companion internal const inline reified crossinline noinline out vararg tailrec operator infix value annotation',
+  rust: 'as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while',
+  go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var',
   sql: 'select from where join left right inner outer full cross on group by order having limit offset insert into values update set delete create table index view as and or not null is in exists between like case when then else end distinct union all with returning primary key foreign references default',
-  bash: 'if then else elif fi for while do done case esac function in return export local readonly',
+  bash: 'if then else elif fi for while until do done case esac function in return export local readonly declare set unset shift trap exit source select time break continue',
   yaml: '',
 };
 const CONST = /^(true|false|null|None|True|False|nil|undefined|NULL)$/;
 function rulesFor(lang) {
   const l = (lang || 'text').toLowerCase();
-  const fam = ({ py: 'python', python: 'python', js: 'js', javascript: 'js', ts: 'js', typescript: 'js', tsx: 'js', jsx: 'js', json: 'json', java: 'java', kotlin: 'java', kt: 'java', go: 'java', rust: 'java', rs: 'java', c: 'java', cpp: 'java', cs: 'java', csharp: 'java', scala: 'java', swift: 'java', sql: 'sql', yaml: 'yaml', yml: 'yaml', bash: 'bash', sh: 'bash', shell: 'bash', zsh: 'bash', ruby: 'python', rb: 'python' })[l] || 'text';
+  const fam = ({ py: 'python', python: 'python', js: 'js', javascript: 'js', ts: 'js', typescript: 'js', tsx: 'js', jsx: 'js', json: 'json', java: 'java', kotlin: 'kotlin', kt: 'kotlin', kts: 'kotlin', go: 'go', rust: 'rust', rs: 'rust', c: 'java', cpp: 'java', cs: 'java', csharp: 'java', scala: 'java', swift: 'java', sql: 'sql', yaml: 'yaml', yml: 'yaml', bash: 'bash', sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ruby: 'python', rb: 'python' })[l] || 'text';
   if (fam === 'text') return null;
   const hashC = fam === 'python' || fam === 'bash' || fam === 'yaml';
   const r = [];
   if (hashC) r.push(['c', /#.*/y]);
   if (fam === 'sql') r.push(['c', /--.*/y]);
-  if (fam === 'js' || fam === 'java') { r.push(['c', /\/\/.*/y]); r.push(['c', /\/\*[\s\S]*?(\*\/|$)/y]); }
+  const cfam = ['js', 'java', 'kotlin', 'rust', 'go'].includes(fam);
+  if (cfam) { r.push(['c', /\/\/.*/y]); r.push(['c', /\/\*[\s\S]*?(\*\/|$)/y]); }
+  if (fam === 'java' || fam === 'kotlin' || fam === 'python') r.push(['k', /@[A-Za-z_][\w.]*/y]);
+  if (fam === 'rust') { r.push(['k', /#!?\[[^\]\n]*\]/y]); r.push(['s', /'(?:\\.|[^\\'\n])'/y]); r.push(['t', /'[A-Za-z_]\w*/y]); r.push(['f', /[A-Za-z_]\w*!(?=[(\[{])/y]); }
+  if (fam === 'kotlin' || fam === 'java') r.push(['s', /"""[\s\S]*?("""|$)/y]);
+  if (fam === 'bash') { r.push(['t', /\$\(\(|\$\(|\$\{[^}\n]*\}|\$[A-Za-z_]\w*|\$[0-9#?@*!$-]/y]); r.push(['s', /<<-?\s*['"]?\w+['"]?/y]); }
   if (fam === 'python') r.push(['s', /("""|''')[\s\S]*?(\1|$)/y]);
   if (fam === 'json') r.push(['p', /"(?:[^"\\]|\\.)*"(?=\s*:)/y]);
   if (fam === 'yaml') r.push(['p', /[A-Za-z_][\w.-]*(?=\s*:(\s|$))/y]);
   r.push(['s', /"(?:[^"\\\n]|\\.)*"?/y]);
-  if (fam !== 'json') r.push(['s', /'(?:[^'\\\n]|\\.)*'?/y]);
+  if (fam !== 'json' && fam !== 'rust') r.push(['s', /'(?:[^'\\\n]|\\.)*'?/y]);
   if (fam === 'js') r.push(['s', /`(?:[^`\\]|\\.)*`?/y]);
-  if (fam === 'bash') r.push(['t', /\$\{?[A-Za-z_][\w]*\}?/y]);
   r.push(['n', /-?\b(0x[\da-fA-F]+|\d[\d_]*(\.\d+)?([eE][+-]?\d+)?)\b/y]);
-  r.push(['w', /[A-Za-z_$][\w$]*/y]);
+  r.push(['w', fam === 'bash' ? /[A-Za-z_][\w-]*/y : /[A-Za-z_$][\w$]*/y]);
   r.push(['o', /[=<>!+\-*/%&|^~?:]+/y]);
   r.push(['u', /[{}()[\],.;@]/y]);
   return { r, fam, kw: new Set((KW[fam] || '').split(' ').filter(Boolean)) };
@@ -355,6 +362,7 @@ function highlight(code, lang) {
           const kwTest = spec.fam === 'sql' ? s.toLowerCase() : s;
           if (CONST.test(s)) cls = 'b';
           else if (spec.kw.has(kwTest)) cls = 'k';
+          else if (spec.fam === 'rust' && /^(u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|char|str)$/.test(s)) cls = 't';
           else if (/^\s*\(/.test(code.slice(i + s.length))) cls = 'f';
           else if (/^[A-Z][a-z0-9]/.test(s) && spec.fam !== 'sql') cls = 't';
           else if (prevWord === '.' ) cls = 'p';

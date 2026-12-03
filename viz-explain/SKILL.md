@@ -26,7 +26,8 @@ see their options.
 2. **Gather real facts before writing.**
    - Code: read the code path end to end. Pick one small, realistic input. Run it and record the values
      (`python3 scripts/trace_py.py module:function --args '[...]' --path <folder to import from>` for Python, plus
-     `--watch file.py:40-62` for the variables inside a loop; for other languages see
+     `--watch file.py:40-62` for the variables inside a loop; `scripts/trace_bash.py` for Bash;
+     `scripts/probes.py` with `@viz` probe lines for Java, Kotlin, Rust, Go and the rest: see
      `references/kinds.md`, "Getting real data"). A value computed by code from observed values counts as
      observed. A value you could not observe is marked
      `"illustrative": true` on its wire, never passed off as real.
@@ -40,7 +41,8 @@ see their options.
    trace), `topic/`, `algorithm/` (a table with pointers, the code beside it), `system-flow/` (no system to
    run, so every value is marked illustrative), `incident/` (a bottleneck turning red and backpressure
    spreading upstream, with flowing records, filling buffers and a chart), `pr-change/` (one input on the
-   base code, then the head code).
+   base code, then the head code), and one walkthrough each for `java-`, `kotlin-`, `rust-` and
+   `bash-walkthrough/` (values from `probes.py` and `trace_bash.py`).
 5. **Check and build until clean.**
    `python3 scripts/build.py OUT.json -o OUT.html`
    It runs every rule first and prints each problem with what to write instead. Fix them all and run it
@@ -50,7 +52,7 @@ see their options.
    `node scripts/check_render.mjs OUT.html --shots shots/`
    It opens the page at 1440, 1280 and 390 px in dark and light, steps through every step, and fails on
    overflow, overlapping boxes, unreadable text, broken keyboard stepping or term boxes. Then open
-   `shots/sheet-diagramN.png`, one image per diagram with every step in it, and ask of each step: does this step show the one thing its text says, and does its wire
+   `shots/sheet-diagramN.png` (or `-a`, `-b`, ... for more than four steps), four steps to an image, and ask of each step: does this step show the one thing its text says, and does its wire
    match its text? The checks test geometry, not whether the picture teaches. Playwright is looked for in
    the current folder, `~/.cache/viz-explain` and the global npm folder; if it is missing, the script prints
    the one-time install command. If you cannot install it, say the browser check was skipped.
@@ -59,14 +61,15 @@ see their options.
 
 ## Gotchas
 
-- Keep the example small: 3 to 6 boxes, one record type, round numbers the reader can check in their
+- Keep the example small: 3 to 6 boxes (the check warns above 6 and refuses above 8), one record type, round numbers the reader can check in their
   head. One running example for the whole page. Every moving record carries a real value from it as its label
   (`u-1307`, `3 rows`, `gp6kx6`), not a blank dot.
 - One relationship per scene, 2 to 8 steps (12 for a code or algorithm run). More means a second scene.
 - Grid placement (`col`, `row`) is the layout. Boxes are drawn one size, so peers line up by themselves. An
   edge may not pass through a third box: move a box to another row instead.
 - Code `lines` are the file's real line numbers, inside the excerpt you gave in `"lines"` on the file.
-- Link code to the repository at a commit sha, not a branch, so line anchors stay right.
+- Link code to the repository at a commit sha, not a branch, so line anchors stay right. A loose file
+  with no repository gets no `url`; accept that warning.
 - No questions between steps. 2 to 4 optional questions go at the end, and they ask the reader to apply the
   idea to a new case.
 - Mark a term on its first use in every section that uses it: `{{term}}` or `{{term|shown form}}`, and explain it in

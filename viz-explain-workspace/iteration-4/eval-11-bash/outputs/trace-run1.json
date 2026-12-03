@@ -1,0 +1,203 @@
+{
+  "script": "rotate.sh",
+  "args": [
+    "app.log",
+    "3"
+  ],
+  "exit": 0,
+  "stdout": "rotated app.log, kept 3\n",
+  "stderr": "",
+  "truncated": false,
+  "events": [
+    {
+      "line": 3,
+      "func": "main",
+      "depth": 1,
+      "command": "set -euo pipefail",
+      "vars": {
+        "i": "",
+        "keep": ""
+      }
+    },
+    {
+      "line": 20,
+      "func": "main",
+      "depth": 1,
+      "command": "rotate app.log 3",
+      "vars": {
+        "i": "",
+        "keep": ""
+      }
+    },
+    {
+      "line": 6,
+      "func": "rotate",
+      "depth": 1,
+      "command": "local log=app.log keep=3",
+      "vars": {
+        "i": "",
+        "keep": ""
+      }
+    },
+    {
+      "line": 7,
+      "func": "rotate",
+      "depth": 1,
+      "command": "'[' -s app.log ']'",
+      "vars": {
+        "i": "",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 8,
+      "func": "rotate",
+      "depth": 1,
+      "command": "rm -f app.log.3",
+      "vars": {
+        "i": "",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 9,
+      "func": "rotate",
+      "depth": 1,
+      "command": "local i",
+      "vars": {
+        "i": "",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i = keep - 1 ))",
+      "vars": {
+        "i": "",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i >= 1 ))",
+      "vars": {
+        "i": "",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 11,
+      "func": "rotate",
+      "depth": 1,
+      "command": "'[' -f app.log.2 ']'",
+      "vars": {
+        "i": "2",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 12,
+      "func": "rotate",
+      "depth": 1,
+      "command": "mv app.log.2 app.log.3",
+      "vars": {
+        "i": "2",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i-- ))",
+      "vars": {
+        "i": "2",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i >= 1 ))",
+      "vars": {
+        "i": "2",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 11,
+      "func": "rotate",
+      "depth": 1,
+      "command": "'[' -f app.log.1 ']'",
+      "vars": {
+        "i": "1",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 12,
+      "func": "rotate",
+      "depth": 1,
+      "command": "mv app.log.1 app.log.2",
+      "vars": {
+        "i": "1",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i-- ))",
+      "vars": {
+        "i": "1",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 10,
+      "func": "rotate",
+      "depth": 1,
+      "command": "(( i >= 1 ))",
+      "vars": {
+        "i": "1",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 15,
+      "func": "rotate",
+      "depth": 1,
+      "command": "mv app.log app.log.1",
+      "vars": {
+        "i": "0",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 16,
+      "func": "rotate",
+      "depth": 1,
+      "command": ":",
+      "vars": {
+        "i": "0",
+        "keep": "3"
+      }
+    },
+    {
+      "line": 17,
+      "func": "rotate",
+      "depth": 1,
+      "command": "echo 'rotated app.log, kept 3'",
+      "vars": {
+        "i": "0",
+        "keep": "3"
+      }
+    }
+  ]
+}

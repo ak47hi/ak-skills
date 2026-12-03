@@ -1,0 +1,72 @@
+{
+  "command": [
+    "java",
+    "OrderTotal.java"
+  ],
+  "exit": 0,
+  "probes": [
+    {
+      "stream": "stderr",
+      "step": "line",
+      "value": {
+        "sku": "pen",
+        "qty": 8,
+        "unitCents": 150,
+        "lineCents": 1200,
+        "running": 1200
+      },
+      "n": 1
+    },
+    {
+      "stream": "stderr",
+      "step": "line",
+      "value": {
+        "sku": "pad",
+        "qty": 3,
+        "unitCents": 425,
+        "lineCents": 1275,
+        "running": 2475
+      },
+      "n": 2
+    },
+    {
+      "stream": "stderr",
+      "step": "subtotal_loop",
+      "value": 2475,
+      "n": 3
+    },
+    {
+      "stream": "stderr",
+      "step": "items",
+      "value": 11,
+      "n": 4
+    },
+    {
+      "stream": "stderr",
+      "step": "discount",
+      "value": 247,
+      "n": 5
+    },
+    {
+      "stream": "stderr",
+      "step": "after_discount",
+      "value": 2228,
+      "n": 6
+    },
+    {
+      "stream": "stderr",
+      "step": "tax_out",
+      "value": 184,
+      "n": 7
+    },
+    {
+      "stream": "stderr",
+      "step": "tax",
+      "value": 184,
+      "n": 8
+    }
+  ],
+  "truncated": false,
+  "stdout": "2412\n",
+  "stderr": ""
+}

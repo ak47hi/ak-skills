@@ -1,0 +1,247 @@
+{
+  "command": [
+    "sh",
+    "-c",
+    "rustc ring.rs -o ring 2>/dev/null && ./ring"
+  ],
+  "exit": 0,
+  "probes": [
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=10 head=0 len=0 slots=[None, None, None, None]",
+      "n": 1
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=0 old=None new=10",
+      "n": 2
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=1",
+      "n": 3
+    },
+    {
+      "stream": "stderr",
+      "step": "check",
+      "value": "len=0 cap=4",
+      "n": 4
+    },
+    {
+      "stream": "stderr",
+      "step": "grow",
+      "value": "len=1",
+      "n": 5
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "None",
+      "n": 6
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=10 slots=[Some(10), None, None, None] head=1 len=1",
+      "n": 7
+    },
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=20 head=1 len=1 slots=[Some(10), None, None, None]",
+      "n": 8
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=1 old=None new=20",
+      "n": 9
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=2",
+      "n": 10
+    },
+    {
+      "stream": "stderr",
+      "step": "check",
+      "value": "len=1 cap=4",
+      "n": 11
+    },
+    {
+      "stream": "stderr",
+      "step": "grow",
+      "value": "len=2",
+      "n": 12
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "None",
+      "n": 13
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=20 slots=[Some(10), Some(20), None, None] head=2 len=2",
+      "n": 14
+    },
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=30 head=2 len=2 slots=[Some(10), Some(20), None, None]",
+      "n": 15
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=2 old=None new=30",
+      "n": 16
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=3",
+      "n": 17
+    },
+    {
+      "stream": "stderr",
+      "step": "check",
+      "value": "len=2 cap=4",
+      "n": 18
+    },
+    {
+      "stream": "stderr",
+      "step": "grow",
+      "value": "len=3",
+      "n": 19
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "None",
+      "n": 20
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=30 slots=[Some(10), Some(20), Some(30), None] head=3 len=3",
+      "n": 21
+    },
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=40 head=3 len=3 slots=[Some(10), Some(20), Some(30), None]",
+      "n": 22
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=3 old=None new=40",
+      "n": 23
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=0",
+      "n": 24
+    },
+    {
+      "stream": "stderr",
+      "step": "check",
+      "value": "len=3 cap=4",
+      "n": 25
+    },
+    {
+      "stream": "stderr",
+      "step": "grow",
+      "value": "len=4",
+      "n": 26
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "None",
+      "n": 27
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=40 slots=[Some(10), Some(20), Some(30), Some(40)] head=0 len=4",
+      "n": 28
+    },
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=50 head=0 len=4 slots=[Some(10), Some(20), Some(30), Some(40)]",
+      "n": 29
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=0 old=Some(10) new=50",
+      "n": 30
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=1",
+      "n": 31
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "Some(10)",
+      "n": 32
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=50 slots=[Some(50), Some(20), Some(30), Some(40)] head=1 len=4",
+      "n": 33
+    },
+    {
+      "stream": "stderr",
+      "step": "enter",
+      "value": "value=60 head=1 len=4 slots=[Some(50), Some(20), Some(30), Some(40)]",
+      "n": 34
+    },
+    {
+      "stream": "stderr",
+      "step": "replace",
+      "value": "slot=1 old=Some(20) new=60",
+      "n": 35
+    },
+    {
+      "stream": "stderr",
+      "step": "advance",
+      "value": "head=2",
+      "n": 36
+    },
+    {
+      "stream": "stderr",
+      "step": "returns",
+      "value": "Some(20)",
+      "n": 37
+    },
+    {
+      "stream": "stderr",
+      "step": "after",
+      "value": "value=60 slots=[Some(50), Some(60), Some(30), Some(40)] head=2 len=4",
+      "n": 38
+    },
+    {
+      "stream": "stderr",
+      "step": "oldest",
+      "value": "start=2 len=4",
+      "n": 39
+    }
+  ],
+  "truncated": false,
+  "stdout": "[30, 40, 50, 60] dropped [10, 20]\n",
+  "stderr": ""
+}

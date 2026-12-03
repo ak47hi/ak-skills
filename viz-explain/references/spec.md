@@ -22,7 +22,7 @@ checks it. Fields not listed here are ignored. `examples/code-walkthrough/spec.j
 | `title` | yes | At most 12 words, named the way a reader would search for it |
 | `summary` | yes | One sentence: what the reader will understand at the end |
 | `example` | no | The running example in one line, shown under the summary |
-| `trace` | for `code-walkthrough`, `pr-change`, `algorithm` | `{ "input": ..., "output": ..., "inputNote": "...", "outputNote": "..." }`, drawn as "What goes in" and "What comes out" cards. A `pr-change` adds `before` (and `beforeNote`): what the base commit returned. Values may be JSON or a string (then give `inputLang`/`outputLang`, such as `"text"` or `"sql"`) |
+| `trace` | for `code-walkthrough`, `pr-change`, `algorithm` (an input that is a function or callback is described as a string: `"call": "returns null for attempts 1 and 2"`) | `{ "input": ..., "output": ..., "inputNote": "...", "outputNote": "..." }`, drawn as "What goes in" and "What comes out" cards. A `pr-change` adds `before` (and `beforeNote`): what the base commit returned. Values may be JSON or a string (then give `inputLang`/`outputLang`, such as `"text"` or `"sql"`) |
 | `sources` | when there are references (an unused entry is harmless) | URLs the references and block sources must start with: a docs site prefix such as `["https://docs.python.org/3/"]`, or whole page URLs |
 | `glossary` | yes, in practice | `{ "term": "one or two plain sentences, at most 40 words" }`. Keys are matched without case |
 | `sections` | yes | The page, in reading order |
@@ -109,7 +109,8 @@ direction.
 
 **Code.** One file: `{ "from": "path", "lines": "20-64", "url": "..." }`, or several:
 `{ "files": [ { "id": "api", "from": "...", ... }, { "id": "repo", "from": "...", ... } ] }`. The build reads
-`from` (relative to the spec, or to `base`) and shows those lines with their real numbers. Add
+`from` (an absolute path, or relative to the spec, or to `base`; `lines` on the file is the excerpt shown, and
+left out it shows the whole file) and shows those lines with their real numbers. Add
 `"rev": "<commit>"` to read the file at that commit, which is how a `pr-change` shows the old and the new
 version side by side as two files. The same file may appear several times with different `id`s and `lines`, one tab per excerpt (one
 function each), which keeps each tab short. `path` (the tab name) defaults to the file name, and `lang` to its
@@ -157,7 +158,7 @@ scratch file), leave `url` out and accept the warning.
 
 | Field | Required | What it says |
 | --- | --- | --- |
-| `from`, `to` | when something moves | node ids, for the move this step is about when it has several; drawn as two chips with an arrow. Leave both out on a step where nothing moves |
+| `from`, `to` | when something moves | node ids joined by an edge, for the move this step is about when it has several; drawn as two chips with an arrow. Leave both out on a step where nothing moves |
 | `moving` | yes | what, and how much: "1 HTTP request, 312 bytes", "3 rows" |
 | `form` | yes | what it looks like at this moment: a Python `dict`, JSON text, serialized bytes, a row in a table |
 | `carriedBy` | yes | the mechanism: a function call in the same thread, HTTP over TCP, the Kafka client, a JDBC call, a `return` |

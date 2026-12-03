@@ -1,0 +1,621 @@
+{
+  "kind": "code-walkthrough",
+  "title": "How Ring::push overwrites the oldest slot in a full ring",
+  "summary": "Follow six pushes into a 4-slot ring and see which slot each value lands in and which old value comes back out.",
+  "example": "`main()` pushes 10, 20, 30, 40, 50 and 60 into a ring with 4 slots, run as the real `ring.rs`.",
+  "trace": {
+    "input": {
+      "pushes": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        60
+      ],
+      "slots": 4
+    },
+    "inputNote": "The loop on lines 34 to 38 of `ring.rs` pushes these six values in order into a ring with four slots.",
+    "output": {
+      "oldest_first": [
+        30,
+        40,
+        50,
+        60
+      ],
+      "dropped": [
+        10,
+        20
+      ]
+    },
+    "outputNote": "Printed by the real program built with rustc 1.98.0 from the unchanged `ring.rs`. Every probe value comes from a run of a copy with probe lines added at the ends of existing lines."
+  },
+  "sources": [
+    "https://doc.rust-lang.org/"
+  ],
+  "glossary": {
+    "Option": "Rust's type for a value that may be missing. `Some(10)` holds 10, and `None` holds nothing, like an empty slot.",
+    "modulo": "The `%` operator gives the remainder of a division. `(3 + 1) % 4` is 0, so `head` wraps from slot 3 back to slot 0.",
+    "evict": "Remove an old value to make room for a new one. Here `push` returns the evicted value, so the caller can keep it."
+  },
+  "sections": [
+    {
+      "id": "full-ring",
+      "title": "How `push` fills, then overwrites, the oldest slot",
+      "blocks": [
+        {
+          "label": "What push does",
+          "lead": "`push` writes the value into the slot at `head`, then moves `head` one slot on, wrapping at the end.",
+          "points": [
+            "`replace` stores the new value and returns what was in the slot: an {{Option}}, `None` when the slot was empty.",
+            "`(self.head + 1) % self.slots.len()` is {{modulo}}: after slot 3 it wraps back to slot 0."
+          ],
+          "takeaway": "Only the returned value says what was overwritten; the slots alone do not show it."
+        },
+        {
+          "label": "Why len decides",
+          "lead": "`len` tells a ring with room from a full one, and only a full ring gives back a value.",
+          "points": [
+            "`head` is 0 both when the ring is empty and after four pushes, so `head` alone cannot tell them apart.",
+            "With `len` at 4, `push` takes the `else` branch on line 20 and returns the value it {{evict}}s."
+          ],
+          "takeaway": "A push into a ring with room returns `None`; a push into a full ring returns `Some(...)`."
+        }
+      ],
+      "scene": {
+        "title": "Six pushes into a 4-slot ring",
+        "nodes": [
+          {
+            "id": "main",
+            "label": "main()",
+            "sub": "line 34",
+            "kind": "actor",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "push",
+            "label": "Ring::push()",
+            "sub": "line 14",
+            "kind": "service",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "slots",
+            "label": "slots",
+            "sub": "[Option<u32>; 4]",
+            "kind": "state",
+            "col": 2,
+            "row": 0,
+            "cells": [
+              "None",
+              "None",
+              "None",
+              "None"
+            ],
+            "pointers": {
+              "head": 0
+            }
+          },
+          {
+            "id": "dropped",
+            "label": "dropped",
+            "sub": "[] empty",
+            "kind": "store",
+            "col": 0,
+            "row": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": "main",
+            "to": "push",
+            "label": "push(v)"
+          },
+          {
+            "from": "push",
+            "to": "slots",
+            "label": "write"
+          },
+          {
+            "from": "main",
+            "to": "dropped",
+            "label": "keep"
+          }
+        ],
+        "code": {
+          "files": [
+            {
+              "id": "main",
+              "path": "main()",
+              "from": "ring.rs",
+              "lines": "31-39"
+            },
+            {
+              "id": "push",
+              "path": "push()",
+              "from": "ring.rs",
+              "lines": "14-23"
+            },
+            {
+              "id": "oldest",
+              "path": "oldest_first()",
+              "from": "ring.rs",
+              "lines": "25-28"
+            }
+          ]
+        },
+        "steps": [
+          {
+            "lead": "`main()` calls `push(10)` on an empty ring: `head` is 0 and `len` is 0.",
+            "points": [
+              "The loop on line 34 hands each value to `push` in turn; here the first is 10."
+            ],
+            "focus": [
+              "main",
+              "push"
+            ],
+            "code": {
+              "file": "main",
+              "lines": "34-35"
+            },
+            "wire": {
+              "from": "main",
+              "to": "push",
+              "moving": "one `u32`, 10",
+              "form": "a `u32` argument",
+              "carriedBy": "a method call in the same thread",
+              "payload": "value=10 head=0 len=0 slots=[None, None, None, None]",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "main",
+                "to": "push",
+                "label": "10"
+              }
+            ]
+          },
+          {
+            "lead": "`replace` writes 10 into slot 0 and returns what was there, `None`.",
+            "points": [
+              "`head` is 0, so slot 0 is the one `push` writes.",
+              "The empty slot held `None`; the new value sits in `Some(10)`."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15"
+            },
+            "wire": {
+              "from": "push",
+              "to": "slots",
+              "moving": "one write: slot 0 gets 10",
+              "form": "an `Option<u32>` slot, now `Some(10)`",
+              "carriedBy": "`replace` on line 15",
+              "payload": "slot=0 old=None new=10",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "slots",
+                "label": "10"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(10)",
+                  "None",
+                  "None",
+                  "None"
+                ],
+                "tint": {
+                  "0": "active"
+                }
+              }
+            }
+          },
+          {
+            "lead": "`head` moves to 1 and `len` to 1; the ring has room, so `None` comes back.",
+            "points": [
+              "`self.len < self.slots.len()` is true on line 17, so line 18 adds one to `len`.",
+              "Nothing was overwritten, so there is nothing to give back."
+            ],
+            "focus": [
+              "push"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "16-19"
+            },
+            "wire": {
+              "from": "push",
+              "to": "main",
+              "moving": "return value `None`",
+              "form": "an `Option<u32>` return",
+              "carriedBy": "the `return` on line 19",
+              "payload": "head=1 len=1 returns None",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "main",
+                "label": "None",
+                "reply": true
+              }
+            ],
+            "set": {
+              "slots": {
+                "pointers": {
+                  "head": 1
+                }
+              }
+            }
+          },
+          {
+            "lead": "`push(20)` writes slot 1 the same way and leaves `head` at 2.",
+            "points": [
+              "Nothing is overwritten yet: `len` goes from 1 to 2 and `push` returns `None`."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15-19"
+            },
+            "wire": {
+              "from": "push",
+              "to": "slots",
+              "moving": "one write: slot 1 gets 20",
+              "form": "an `Option<u32>` slot, now `Some(20)`",
+              "carriedBy": "`replace` on line 15",
+              "payload": "slots=[Some(10), Some(20), None, None]",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "slots",
+                "label": "20"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(10)",
+                  "Some(20)",
+                  "None",
+                  "None"
+                ],
+                "pointers": {
+                  "head": 2
+                }
+              }
+            }
+          },
+          {
+            "lead": "`push(30)` fills slot 2; `head` moves to 3 and `len` to 3.",
+            "points": [
+              "The ring still has a free slot, slot 3, so the answer stays `None`."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15-19"
+            },
+            "wire": {
+              "from": "push",
+              "to": "slots",
+              "moving": "one write: slot 2 gets 30",
+              "form": "an `Option<u32>` slot, now `Some(30)`",
+              "carriedBy": "`replace` on line 15",
+              "payload": "slots=[Some(10), Some(20), Some(30), None]",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "slots",
+                "label": "30"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(10)",
+                  "Some(20)",
+                  "Some(30)",
+                  "None"
+                ],
+                "pointers": {
+                  "head": 3
+                }
+              }
+            }
+          },
+          {
+            "lead": "`push(40)` fills the last slot; `head` wraps from 3 to 0 and `len` reaches 4.",
+            "points": [
+              "`(3 + 1) % 4` is 0, so `head` goes back to slot 0.",
+              "`len` is now 4, the slot count: the ring is full, yet `push` still returns `None`."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15-19"
+            },
+            "wire": {
+              "from": "push",
+              "to": "slots",
+              "moving": "one write: slot 3 gets 40",
+              "form": "an `Option<u32>` slot, now `Some(40)`",
+              "carriedBy": "`replace` on line 15",
+              "payload": "slots=[Some(10), Some(20), Some(30), Some(40)]",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "slots",
+                "label": "40"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(10)",
+                  "Some(20)",
+                  "Some(30)",
+                  "Some(40)"
+                ],
+                "pointers": {
+                  "head": 0
+                }
+              }
+            }
+          },
+          {
+            "lead": "`push(50)` writes slot 0, which holds 10; `replace` takes that 10 out.",
+            "points": [
+              "The ring is full, so the 10 in slot 0 is the oldest value, and it is overwritten.",
+              "`old` keeps `Some(10)` until line 21 hands it back to the caller."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15"
+            },
+            "wire": {
+              "from": "push",
+              "to": "slots",
+              "moving": "one write: slot 0 gets 50",
+              "form": "an `Option<u32>` slot, now `Some(50)`",
+              "carriedBy": "`replace` on line 15",
+              "payload": "slot=0 old=Some(10) new=50",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "slots",
+                "label": "50"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(50)",
+                  "Some(20)",
+                  "Some(30)",
+                  "Some(40)"
+                ],
+                "tint": {
+                  "0": "active"
+                },
+                "pointers": {
+                  "head": 0
+                }
+              }
+            }
+          },
+          {
+            "lead": "`head` moves to 1, and `push` returns the evicted `Some(10)` instead of `None`.",
+            "points": [
+              "`len` is 4, so the `else` branch on line 20 runs and returns `old`.",
+              "`main` keeps the value in `dropped` on line 36; the caller decides what to do with it."
+            ],
+            "focus": [
+              "push",
+              "main"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "16-21"
+            },
+            "wire": {
+              "from": "push",
+              "to": "main",
+              "moving": "return value `Some(10)`",
+              "form": "an `Option<u32>` return",
+              "carriedBy": "the `return` on line 21",
+              "payload": "returns Some(10)",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "main",
+                "label": "10",
+                "reply": true
+              },
+              {
+                "from": "main",
+                "to": "dropped",
+                "label": "10"
+              }
+            ],
+            "set": {
+              "slots": {
+                "pointers": {
+                  "head": 1
+                }
+              },
+              "dropped": {
+                "sub": "[10]"
+              }
+            }
+          },
+          {
+            "lead": "`push(60)` overwrites slot 1, which held 20, and returns `Some(20)`.",
+            "points": [
+              "`head` moves from 1 to 2 on line 16, so the next push targets slot 2.",
+              "`dropped` now holds `[10, 20]`: the two values overwritten so far, oldest first."
+            ],
+            "focus": [
+              "push",
+              "slots"
+            ],
+            "code": {
+              "file": "push",
+              "lines": "15-21"
+            },
+            "wire": {
+              "from": "push",
+              "to": "main",
+              "moving": "return value `Some(20)`",
+              "form": "an `Option<u32>` return",
+              "carriedBy": "the `return` on line 21",
+              "payload": "slots=[Some(50), Some(60), Some(30), Some(40)]",
+              "lang": "text"
+            },
+            "move": [
+              {
+                "from": "push",
+                "to": "main",
+                "label": "20",
+                "reply": true
+              },
+              {
+                "from": "main",
+                "to": "dropped",
+                "label": "20"
+              }
+            ],
+            "set": {
+              "slots": {
+                "cells": [
+                  "Some(50)",
+                  "Some(60)",
+                  "Some(30)",
+                  "Some(40)"
+                ],
+                "pointers": {
+                  "head": 2
+                }
+              },
+              "dropped": {
+                "sub": "[10, 20]"
+              }
+            },
+            "takeaway": "A full ring overwrites its oldest value on every push, and each push hands that value back."
+          },
+          {
+            "lead": "`oldest_first` starts reading at `(2 + 4 - 4) % 4`, which is slot 2.",
+            "points": [
+              "It reads slots 2, 3, 0 and 1 in that order, so the values come out oldest first.",
+              "The probe printed `oldest start=2 len=4`, and the read gives 30, 40, 50, 60."
+            ],
+            "focus": [
+              "slots"
+            ],
+            "code": {
+              "file": "oldest",
+              "lines": "26-28"
+            },
+            "wire": {
+              "moving": "nothing moves; four slots are read in place",
+              "form": "a `Vec<u32>` built from four slots",
+              "carriedBy": "the `collect()` call on line 27",
+              "payload": [
+                30,
+                40,
+                50,
+                60
+              ]
+            }
+          },
+          {
+            "lead": "`main()` prints the values in order, then the ones it dropped.",
+            "points": [
+              "The printed line is the real output of the run, unchanged by the probes."
+            ],
+            "focus": [
+              "main"
+            ],
+            "code": {
+              "file": "main",
+              "lines": "39"
+            },
+            "wire": {
+              "moving": "one line of text",
+              "form": "text printed to stdout",
+              "carriedBy": "`println!` on line 39",
+              "payload": "[30, 40, 50, 60] dropped [10, 20]",
+              "lang": "text"
+            },
+            "takeaway": "Every step's values came from one real run; the questions below are worked out from the code, not run."
+          }
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "q": "With six slots instead of four, which values reach `dropped`, and what does `oldest_first()` return?",
+      "a": "Worked out from the code, not run: six pushes fill six slots, so nothing is evicted, `dropped` stays empty and `oldest_first()` returns `[10, 20, 30, 40, 50, 60]`."
+    },
+    {
+      "q": "After the ring holds 50, 60, 30, 40 with `head` at 2, what does one more `push(70)` return?",
+      "a": "Worked out from the code, not run: `head` is 2, so 70 replaces slot 2, which holds 30, and `push` hands that 30 back as `Some(30)`."
+    },
+    {
+      "q": "Why does `oldest_first` need `len` when `head` already says where the ring is?",
+      "a": "`head` is 0 both when the ring is empty and when it is full, so only `len` says whether to read zero values or four."
+    }
+  ],
+  "references": [
+    {
+      "title": "Option::replace (Rust 1.98.0)",
+      "url": "https://doc.rust-lang.org/1.98.0/std/option/enum.Option.html#method.replace",
+      "note": "Stores a new value and returns the old one, as `push` uses it on line 15."
+    },
+    {
+      "title": "Arithmetic operators, including %",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-operators",
+      "note": "The remainder operator behind the wrap on line 16."
+    },
+    {
+      "title": "if expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html",
+      "note": "The `else` branch on line 20 that returns the evicted value."
+    }
+  ]
+}

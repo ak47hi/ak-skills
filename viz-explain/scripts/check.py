@@ -512,7 +512,7 @@ def check(spec, spec_path=None):
             if len(blocks) > 1:
                 lab = b.get("label")
                 if not lab or not (2 <= len(str(lab).split()) <= 4):
-                    r.err(bw, 'a section with two or more blocks shows a reading path: give each block a "label" of 2 to 4 words')
+                    r.err(bw, f'a section with two or more blocks shows a reading path: give each block a "label" of 2 to 4 words (this one: "{lab}", {len(str(lab).split()) if lab else 0} words)')
                 labels.append(str(lab).lower())
         if len(labels) != len(set(labels)):
             r.err(where, "two blocks share a label")
